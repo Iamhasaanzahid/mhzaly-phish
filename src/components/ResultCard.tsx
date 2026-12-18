@@ -2,6 +2,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type RefObject,
@@ -9,9 +10,11 @@ import {
 import type { AnalysisResult, Language } from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
 import { localized, secondaryLocalized } from '../lib/i18n';
+import { copyText } from '../lib/clipboard';
+import { buildComplaintText } from '../lib/complaint';
 import { SAFE_GUARANTEE, VERDICT_META } from '../lib/copy';
 import { provenancePillStyle } from '../lib/provenance';
-import { AlertIcon, ChevronDownIcon, ShareIcon, ShieldIcon } from './Icons';
+import { AlertIcon, ChevronDownIcon, CopyIcon, ShareIcon, ShieldIcon } from './Icons';
 
 const LazyEvidencePanel = lazy(() =>
   import('./EvidencePanel').then((module) => ({ default: module.EvidencePanel })),
@@ -32,7 +35,10 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
   const [showEvidence, setShowEvidence] = useState(false);
   const [evidenceOpened, setEvidenceOpened] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [reportState, setReportState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const reportTimer = useRef<number | null>(null);
   const meta = VERDICT_META[result.verdict];
+  const canReport = result.verdict === 'SUSPICIOUS' || result.verdict === 'DANGEROUS';
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
   const style = {
@@ -46,7 +52,18 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
     setShowEvidence(false);
     setEvidenceOpened(false);
     setShareOpen(false);
+    setReportState('idle');
+    if (reportTimer.current !== null) {
+      window.clearTimeout(reportTimer.current);
+      reportTimer.current = null;
+    }
   }, [result.id]);
+
+  useEffect(() => {
+    return () => {
+      if (reportTimer.current !== null) window.clearTimeout(reportTimer.current);
+    };
+  }, []);
 
   const primaryHeadline = localized(result.headline, lang);
   const secondaryHeadline = secondaryLocalized(result.headline, lang);
@@ -57,6 +74,13 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
   const handleToggleEvidence = () => {
     if (!showEvidence) setEvidenceOpened(true);
     setShowEvidence((value) => !value);
+  };
+
+  const handleReport = async () => {
+    const ok = await copyText(buildComplaintText(result));
+    setReportState(ok ? 'copied' : 'failed');
+    if (reportTimer.current !== null) window.clearTimeout(reportTimer.current);
+    reportTimer.current = window.setTimeout(() => setReportState('idle'), 2000);
   };
 
   return (
@@ -228,14 +252,41 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setShareOpen(true)}
-            className={`focus-ring mt-4 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-xl border border-accent/40 bg-accent/[0.08] px-3.5 py-3 text-xs font-bold text-accent transition-colors hover:bg-accent/[0.14] ${urduClass} ${urdu ? 'text-sm' : ''}`}
-          >
-            <ShareIcon size={15} />
-            {ui.share}
-          </button>
+          <div className={`mt-4 ${canReport ? 'grid grid-cols-2 gap-2' : ''}`}>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className={`focus-ring flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/[0.08] px-3 py-3 text-xs font-bold text-accent transition-colors hover:bg-accent/[0.14] ${urduClass} ${urdu ? 'text-sm' : ''}`}
+            >
+              <ShareIcon size={15} className="shrink-0" />
+              {ui.share}
+            </button>
+            {canReport && (
+              <button
+                type="button"
+                onClick={() => void handleReport()}
+                className={`focus-ring flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-3 text-xs font-bold text-white transition-colors hover:border-accent/40 hover:bg-accent/[0.08] hover:text-accent ${urduClass} ${urdu ? 'text-sm' : ''}`}
+              >
+                <CopyIcon size={15} className="shrink-0" />
+                {ui.reportButton}
+              </button>
+            )}
+          </div>
+          {canReport && (
+            <span
+              aria-live="polite"
+              aria-atomic="true"
+              className={`mt-1.5 block min-h-[16px] text-center text-[10px] font-semibold ${
+                reportState === 'failed' ? 'text-dangerous' : 'text-safe'
+              } ${urduClass}`}
+            >
+              {reportState === 'copied'
+                ? ui.reportCopied
+                : reportState === 'failed'
+                  ? ui.reportCopyFailed
+                  : ''}
+            </span>
+          )}
 
           <button
             type="button"

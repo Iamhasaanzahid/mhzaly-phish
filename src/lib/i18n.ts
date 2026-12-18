@@ -144,6 +144,9 @@ export interface UiStrings {
   dnsSkipped: string;
   dnsLiveDoh: string;
   share: string;
+  reportButton: string;
+  reportCopied: string;
+  reportCopyFailed: string;
   shareTitle: string;
   shareCardAlt: string;
   downloadPng: string;
@@ -353,6 +356,9 @@ export const UI: Record<Language, UiStrings> = {
     dnsSkipped: 'Skipped',
     dnsLiveDoh: 'Live DoH',
     share: 'Share',
+    reportButton: 'Report banayein',
+    reportCopied: 'Copied',
+    reportCopyFailed: 'Copy nahi hua',
     shareTitle: 'Share this verdict',
     shareCardAlt: 'MHZALY verdict card with score, reasons and advice',
     downloadPng: 'Download PNG',
@@ -523,6 +529,9 @@ export const UI: Record<Language, UiStrings> = {
     dnsSkipped: 'Skipped',
     dnsLiveDoh: 'Live DoH',
     share: 'Share',
+    reportButton: 'Make report',
+    reportCopied: 'Copied',
+    reportCopyFailed: 'Copy failed',
     shareTitle: 'Share this verdict',
     shareCardAlt: 'MHZALY verdict card with score, reasons and advice',
     downloadPng: 'Download PNG',
@@ -692,6 +701,9 @@ export const UI: Record<Language, UiStrings> = {
     dnsSkipped: 'چھوڑ دیا',
     dnsLiveDoh: 'لائیو DoH',
     share: 'شیئر کریں',
+    reportButton: 'رپورٹ بنائیں',
+    reportCopied: 'کاپی ہو گیا',
+    reportCopyFailed: 'کاپی نہیں ہوا',
     shareTitle: 'یہ فیصلہ شیئر کریں',
     shareCardAlt: 'MHZALY فیصلہ کارڈ جس میں اسکور، وجوہات اور مشورہ ہے',
     downloadPng: 'PNG ڈاؤن لوڈ کریں',
