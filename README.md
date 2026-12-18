@@ -8,6 +8,7 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
 - **Pages project:** `mhzaly-phish`
 - **Built for Banao Express**
 - **No login. No analytics. No server-side text storage.**
+- **Optional `AI se samjhayein`** — off by default, opt-in with consent, explains the existing verdict/findings in simple Roman Urdu; deterministic scoring never depends on AI.
 
 ## What it does
 
@@ -75,6 +76,22 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 2. Android/Chrome: menu ⋮ → **Install app** / **Add to Home screen**. Desktop Chrome/Edge: install icon in the address bar → **Install**. iOS Safari: **Share** → **Add to Home Screen**.
 3. Launch from the home screen/app list; after the first visit the app shell loads offline. Offline checks run local rules and label DNS/RDAP as **Check unavailable** instead of guessing. An app-shell update appears as a `Naya version available` toast with **Refresh**.
 
+## Optional AI explanation (`AI se samjhayein`)
+
+The checker works fully without AI. When a provider is configured, a secondary **`AI se samjhayein`** button appears next to **Share** and **Report banayein** on the result card. It is lazy-loaded and never calls AI automatically.
+
+- **First-use consent**: the first tap opens the consent line `Is ke liye verdict aur findings Cloudflare AI ko bheje jayenge. Pura message nahi bheja jata.` (plus the English line). Consent is not stored until the user confirms; after confirmation `mhzaly.aiConsent.v1` is saved in `localStorage` and later taps call AI directly.
+- **What is sent (only this)**: `verdict`, `score`, `findings` (max 8: `ruleId`, short `title`, defanged evidence snippet max 200 chars) and `indicators` (max 12, max 160 chars, defanged), with a 4 KB hard body limit. The full pasted message, raw input, history, IP identifiers or contacts are never included.
+- **Output handling**: the model is told that findings are untrusted DATA, must only explain existing findings in 3–5 simple Roman Urdu sentences plus one English sentence, must not invent facts/links/numbers or change the verdict, and must say the explanation is not a guarantee. Model text is rendered as plain text only (no HTML), stripped of URLs/emails/phone numbers, link-like strings are defanged, and output is capped at 600 chars. It appears in a card with a purple **`AI-GENERATED`** pill and an AI note.
+- **Never part of the verdict**: AI output is excluded from scoring, the evidence ledger and benign baselines. In the Markdown report it can only appear in a clearly labeled `## [AI-GENERATED] AI explanation (not part of verdict or scoring)` section whose lines start with `[AI-GENERATED]`.
+- **Honest failure**: timeout, rate limit, missing binding or upstream error returns the exact line `AI abhi available nahi, baaqi check theek hai`; the deterministic result, reasons and evidence stay untouched. Rate limit: 10 requests per 10 minutes per IP; server timeout 8 s (client 10 s).
+- **Providers** (`wrangler.toml` `[vars] AI_PROVIDER`):
+  - `workers-ai` — production. Uses the `[ai] binding = "AI"` Pages Function binding; default model `@cf/google/gemma-4-26b-a4b-it` run with `chat_template_kwargs.enable_thinking = false` (override with `AI_MODEL`).
+  - `ollama` — local development only via `npx wrangler pages dev`; calls `OLLAMA_URL` (default `http://localhost:11434`) `/api/chat` with `OLLAMA_MODEL`. Refused on any non-local hostname, so it is never enabled in production.
+  - `none` — default with no configuration; `GET /api/ai-status` returns `{"enabled":false}` and the button stays hidden.
+- **Endpoints**: `POST /api/explain` (JSON only, POST only, strict same-origin CORS, `no-store`, `sec-fetch-site: cross-site` rejected, OPTIONS 204 for same origin) and `GET /api/ai-status` (`{"enabled": true|false}`).
+- **Tests**: `src/test/stepH.test.tsx` (12 tests: payload validation/privacy/size, output sanitization, endpoint CORS/method/4 KB/rate limit/timeout/provider rules including Ollama-local-only, UI consent/visibility/failure keeping verdict intact, labeled Markdown section). AI is mocked only in tests.
+
 ## 60-second demo script
 
 | Time | Action | What to point out |
@@ -90,7 +107,7 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 
 ## Privacy
 
-Your text is analysed in your browser and is never uploaded. Only **domain names** leave the device: to public DNS resolvers (Cloudflare / Google DoH) and to our same-origin RDAP proxy for domain age. Suspicious links are shown as plain text and are never made clickable. There is no HTML injection (`dangerouslySetInnerHTML` is not used anywhere), no analytics and no cookies. Clipboard text is read only when you tap **Clipboard se paste karein**. A service worker caches only the app shell on your device (never API responses) so the checker can open offline; offline checks say **Check unavailable** for DNS/RDAP. Local history and language preference stay in `localStorage` and can be cleared.
+Your text is analysed in your browser and is never uploaded. Only **domain names** leave the device for live checks: to public DNS resolvers (Cloudflare / Google DoH) and to our same-origin RDAP proxy for domain age. If (and only if) you tap **AI se samjhayein** and confirm consent, a minimal structured summary — verdict, score, rule IDs, short finding titles, defanged evidence snippets (max 200 chars, max 8) and defanged indicators (max 160 chars, max 12) — is sent to Cloudflare Workers AI to generate a labeled explanation; your full pasted message and history are never sent. AI is not used for scoring, and results never depend on it. Suspicious links are shown as plain text and are never made clickable. There is no HTML injection (`dangerouslySetInnerHTML` is not used anywhere), no analytics and no cookies. Clipboard text is read only when you tap **Clipboard se paste karein**. A service worker caches only the app shell on your device (never API responses) so the checker can open offline; offline checks say **Check unavailable** for DNS/RDAP. Local history and language preference stay in `localStorage` and can be cleared.
 
 ## Real vs heuristic
 
@@ -135,8 +152,12 @@ npx vitest run       # unit/component tests
 npm run build        # production build in dist/ (includes service worker generation)
 node scripts/check-pwa.mjs  # manifest, icons, CSP and service-worker checks
 npx vite-node scripts/fixture-audit.ts  # 31 fixture + baseline checks
+npx wrangler pages functions build     # compile Pages Functions (includes /api/explain + /api/ai-status)
+npx wrangler pages dev dist             # local Pages Functions + remote Workers AI binding
 npm run deploy       # build + wrangler pages deploy dist --project-name mhzaly-phish --branch main
 ```
+
+AI is configured in `wrangler.toml` (`[ai] binding = "AI"`, `AI_PROVIDER = "workers-ai"`, `AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"`). For local-only Ollama testing: `AI_PROVIDER=ollama OLLAMA_URL=http://localhost:11434 OLLAMA_MODEL=<model> npx wrangler pages dev dist`; Ollama is intentionally ignored on non-local hosts.
 
 Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branch main`
 
@@ -147,6 +168,8 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 - **Tier 3 (done)** — RDAP domain-age rule (`DOM-005`), evidence graph (4 columns, no overlaps, click path highlight, zoom/pan), "Show me a trap" simulated demo, Markdown report with defanged indicators and provenance tag on every line, new `mhzaly-phish.pages.dev` deployment.
 - **Upgrades 1–5 (done)** — Urdu-script `PK-002`, `PK-004` local scam patterns, Report banayein, PWA/offline service worker + manifest, clipboard paste/empty strip/focus + reveal/Forward to family/360 px keyboard + AA contrast.
 - **Step A (done)** — free-spelled Roman Urdu normalization + fuzzy lure keyword matching, `PK-005` prize/money claim rule (+25), `link`/`lnk` link-request semantics, zero-point SAFE no-link hint.
+- **Steps B–G (done)** — verified existing Urdu `PK-002`, `PK-004` keyword arrays/patterns, PWA/offline honesty, polish/AA contrast; README aligned with code.
+- **Step H (done)** — optional opt-in `AI se samjhayein`: consent, minimal defanged structured payload, `/api/explain` + `/api/ai-status` Pages Functions, Workers AI (`gemma-4-26b-a4b-it`, thinking off) with dev-only Ollama and default `none`, 4 KB/POST/same-origin/8 s timeout/rate limit, plain-text sanitized 600-char output with `AI-GENERATED` label, exact failure line, excluded from verdict/scoring, labeled Markdown section, 12 tests.
 
 ## Final verification (2026-12-18, re-verified for cleanup)
 
@@ -155,12 +178,12 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 ### Commands & results
 
 - `npx tsc --noEmit` — clean (exit 0).
-- `npx vitest run` — **187 tests across 18 files, all passing** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `rdap`, `tier2`, `tier3`, `ui`, `errorBoundary`, `evidenceGraph`, `upgrade1`–`upgrade6`).
-- `npm run build` — initial JS **88.87 kB gzip** (app **43.61 kB gzip** + React **45.26 kB gzip**, budget ≤ 250 kB); lazy chunks EvidencePanel **7.01 kB gzip**, ShareModal **5.43 kB gzip**; CSS **6.82 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2.7 kB** (`mhzaly-shell-23f2fa116b9d`, 13 precache URLs).
+- `npx vitest run` — **199 tests across 19 files, all passing** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `rdap`, `tier2`, `tier3`, `ui`, `errorBoundary`, `evidenceGraph`, `upgrade1`–`upgrade6`, `stepH`).
+- `npm run build` — initial JS **89.70 kB gzip** (app **44.44 kB gzip** + React **45.26 kB gzip**, budget ≤ 250 kB); lazy chunks `ai` **1.09 kB gzip**, `AiExplain` **1.77 kB gzip**, EvidencePanel **7.23 kB gzip**, ShareModal **5.43 kB gzip**; CSS **6.97 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2768 bytes** (`mhzaly-shell-62c3f11206ca`, 15 precache URLs).
 - `node scripts/check-pwa.mjs` — **8 PASS, 0 FAIL** (manifest fields, icon pixel sizes, index links, CSP `worker-src 'self'; manifest-src 'self'`, built precache/version, SW offline-safety/update behavior).
 - `npx vite-node scripts/fixture-audit.ts` — **31 checks, 31 PASS, 0 FAIL** (table below).
-- `wrangler pages deploy dist --project-name mhzaly-phish --branch main` — deployed to **https://mhzaly-phish.pages.dev** (deployment `9abfcde4.mhzaly-phish.pages.dev`; assets `index-IPCD4H76.js`, `react-cxkclgJA.js`, `style-B1IJ2DCR.css`; live `/sw.js` cache `mhzaly-shell-23f2fa116b9d`; manifest + 192 PNG served).
-- Live headers (curl): HTTP 200; CSP `default-src 'self'; connect-src 'self' https://cloudflare-dns.com https://dns.google; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'`; `x-content-type-options: nosniff`; `referrer-policy: no-referrer`; `/api/rdap?domain=google.com` → HTTP 200 `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`.
+- `wrangler pages deploy dist --project-name mhzaly-phish --branch main` — deployed to **https://mhzaly-phish.pages.dev** (deployment `1211666d.mhzaly-phish.pages.dev`; assets `index-DjknueFx.js`, `react-cxkclgJA.js`, `style-CP-k0GiW.css`; live `/sw.js` cache `mhzaly-shell-62c3f11206ca` (15 precache URLs); manifest + 192 PNG served).
+- Live headers (curl): HTTP 200; CSP `default-src 'self'; connect-src 'self' https://cloudflare-dns.com https://dns.google; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'`; `x-content-type-options: nosniff`; `referrer-policy: no-referrer`; `/api/rdap?domain=google.com` → HTTP 200 `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`; `GET /api/ai-status` → HTTP 200 `{"enabled":true}`; `POST /api/explain` → HTTP 200 with `AI-GENERATED`-labelled explanation (model `@cf/google/gemma-4-26b-a4b-it`, thinking off); `GET /api/explain` → 405; cross-origin POST → 403; extra `text` field → 400.
 - Live headless-Chrome CDP audit at 360×640 (https://mhzaly-phish.pages.dev): `scrollWidth = 360` (no horizontal overflow), header **56 px**, textarea **140 px**, submit **52 px**, paste button **44 px**, value strip exact text with no overflow; clipboard paste succeeds and denial notice appears; after check focus is on the `.verdict-reveal` card (`tabindex="-1"`), `scrollY = 582`, `animationName = verdict-reveal` / `0.2s`; reduced motion gives `animationName = none` / `0s`; 360×400 keyboard-sized viewport still has no horizontal overflow; contrast sweep of 60 visible text nodes **0 failures**, placeholder **6.46:1**; `Forward to family` copies defanged Roman Urdu text ending `Khud check karein: https://mhzaly-phish.pages.dev`; console/exceptions/network failures empty.
 - Live offline CDP audit: service worker active with scope `/`, cache `mhzaly-shell-c1335b219294` holds 13 shell entries; offline reload boots the app; local rules still return `DANGEROUS 70/100` with DNS-ERR and `Check unavailable` for DNS + RDAP; console/CSP errors empty.
 
@@ -236,3 +259,4 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 - **RDAP upstream 403.** `/api/rdap` is live and returns HTTP 200, but `rdap.org` currently responds 403 from Cloudflare egress, so production returns `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`. The UI/proxy report "check unavailable" and never infer a domain age; `DOM-005` is proven with mocked RDAP tests and will work automatically if upstream access recovers.
 - **Heuristics are not a guarantee.** A SAFE verdict is not proof a message is harmless and DANGEROUS is not legal proof of fraud; false positives/negatives are possible. Never share OTP, PIN, CNIC or card numbers; verify via official channels.
 - **Live checks use reserved/mock domains in tests.** Production DNS/RDAP behavior depends on the network and upstream resolvers; offline and failure paths are explicitly labelled "check unavailable".
+- **AI explanation is optional and not a guarantee.** It only explains the deterministic findings in simpler words, is clearly labelled `AI-GENERATED`, and can fail or be rate-limited (showing `AI abhi available nahi, baaqi check theek hai`). The verdict and score never depend on it. Production model availability/quota depends on the Cloudflare account's Workers AI binding; development Ollama is local-only and never active in production. Model output is sanitized plain text and capped at 600 chars.
