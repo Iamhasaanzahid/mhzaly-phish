@@ -31,8 +31,6 @@ export function registerServiceWorker(
       ? (navigator.serviceWorker as unknown as ServiceWorkerContainerLike)
       : null);
   if (!sw) return () => {};
-  // In Vite dev mode there is no built /sw.js; tests can inject a container.
-  if (!container && import.meta.env.DEV) return () => {};
 
   let disposed = false;
   let notified = false;
