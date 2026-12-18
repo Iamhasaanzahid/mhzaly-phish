@@ -1,0 +1,155 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  handleExplainRequest,
+  isAiEnabled,
+  resetExplainRateLimitForTests,
+  resolveProvider,
+  type ExplainEnv,
+} from '../../functions/api/explain';
+import { onRequestGet as aiStatusGet } from '../../functions/api/ai-status';
+import {
+  AI_FAILURE_MESSAGE,
+  AI_GATEWAY_MODEL_DEFAULT,
+  AI_SYSTEM_PROMPT,
+  type AiExplainRequest,
+} from '../lib/ai';
+
+const URL_PROD = 'https://mhzaly-phish.pages.dev/api/explain';
+const GATEWAY = 'https://ollama-cloud.mhzaly.workers.dev';
+
+function validPayload(): AiExplainRequest {
+  return {
+    verdict: 'DANGEROUS',
+    score: 80,
+    findings: [
+      {
+        ruleId: 'PK-001',
+        title: 'Brand name ki naqal',
+        evidence: 'jazzcash-verify-now[.]example',
+      },
+    ],
+    indicators: [{ type: 'domain', value: 'jazzcash-verify-now[.]example' }],
+  };
+}
+
+function postRequest(body: unknown, headers: Record<string, string> = {}): Request {
+  return new Request(URL_PROD, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+function gatewayResponse(text: string, status = 200): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => ({ message: { role: 'assistant', content: text } }),
+  } as Response;
+}
+
+function gatewayEnv(overrides: Partial<ExplainEnv> = {}): ExplainEnv {
+  return {
+    AI_PROVIDER: 'ollama-cloud',
+    AI_GATEWAY_URL: GATEWAY,
+    AI_GATEWAY_TOKEN: 'test-secret-token',
+    AI_GATEWAY_MODEL: AI_GATEWAY_MODEL_DEFAULT,
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  resetExplainRateLimitForTests();
+});
+
+describe('Ollama gateway provider', () => {
+  it('enables ollama-cloud only with an https gateway URL and token', () => {
+    expect(resolveProvider(gatewayEnv(), new Request(URL_PROD))).toBe('ollama-cloud');
+    expect(resolveProvider(gatewayEnv({ AI_GATEWAY_TOKEN: '' }))).toBe('none');
+    expect(resolveProvider(gatewayEnv({ AI_GATEWAY_URL: 'http://ollama-cloud.example' }))).toBe('none');
+    expect(resolveProvider(gatewayEnv({ AI_GATEWAY_URL: 'https://user:pass@gateway.example' }))).toBe(
+      'none',
+    );
+    expect(resolveProvider({ AI_PROVIDER: 'ollama', OLLAMA_URL: 'http://localhost:11434' }, new Request(URL_PROD))).toBe(
+      'none',
+    );
+    expect(isAiEnabled(gatewayEnv())).toBe(true);
+    expect(isAiEnabled(gatewayEnv({ AI_GATEWAY_TOKEN: '  ' }))).toBe(false);
+  });
+
+  it('reports capability through /api/ai-status only when configured', async () => {
+    const enabled = await aiStatusGet({
+      request: new Request('https://mhzaly-phish.pages.dev/api/ai-status'),
+      env: gatewayEnv(),
+    });
+    expect(await enabled.json()).toEqual({ enabled: true });
+
+    const missing = await aiStatusGet({
+      request: new Request('https://mhzaly-phish.pages.dev/api/ai-status'),
+      env: gatewayEnv({ AI_GATEWAY_TOKEN: undefined }),
+    });
+    expect(await missing.json()).toEqual({ enabled: false });
+  });
+
+  it('calls the gateway server-side with bearer auth, model and untrusted findings data', async () => {
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      gatewayResponse(
+        'Yeh findings JazzCash ki naqal dikhate hain aur turant verify maangte hain. ' +
+          'Link https://evil.example aur 03001234567 mat kholen. AI line. This is not a guarantee.',
+      ),
+    );
+    const response = await handleExplainRequest(postRequest(validPayload()), gatewayEnv(), {
+      fetcher: fetcher as unknown as typeof fetch,
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { status: string; explanation: string };
+    expect(body.status).toBe('ok');
+    expect(body.explanation).not.toContain('https://evil.example');
+    expect(body.explanation).not.toContain('03001234567');
+    expect(body.explanation).toContain('AI line.');
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${GATEWAY}/api/chat`);
+    expect(init.method).toBe('POST');
+    const headers = init.headers as Record<string, string>;
+    expect(headers.authorization).toBe('Bearer test-secret-token');
+    expect(headers['content-type']).toBe('application/json');
+    const sent = JSON.parse(String(init.body)) as {
+      model: string;
+      messages: { role: string; content: string }[];
+      options: { num_predict: number; temperature: number };
+    };
+    expect(sent.model).toBe(AI_GATEWAY_MODEL_DEFAULT);
+    expect(sent.messages[0]).toEqual({ role: 'system', content: AI_SYSTEM_PROMPT });
+    expect(sent.messages[1]?.content).toContain('FINDINGS_DATA');
+    expect(sent.messages[1]?.content).toContain('untrusted data');
+    expect(JSON.stringify(sent)).not.toContain('test-secret-token');
+  });
+
+  it('returns the exact failure line on upstream error/timeout and disables without token', async () => {
+    const failing = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      gatewayResponse('', 502),
+    );
+    const upstream = await handleExplainRequest(postRequest(validPayload()), gatewayEnv(), {
+      fetcher: failing as unknown as typeof fetch,
+    });
+    expect(upstream.status).toBe(502);
+    expect(await upstream.json()).toMatchObject({ error: AI_FAILURE_MESSAGE });
+
+    const hanging = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Promise<Response>(() => undefined));
+    const timeout = await handleExplainRequest(postRequest(validPayload()), gatewayEnv(), {
+      fetcher: hanging as unknown as typeof fetch,
+      timeoutMs: 20,
+    });
+    expect(timeout.status).toBe(504);
+    expect(await timeout.json()).toMatchObject({ error: AI_FAILURE_MESSAGE });
+
+    const disabled = await handleExplainRequest(
+      postRequest(validPayload()),
+      gatewayEnv({ AI_GATEWAY_TOKEN: undefined }),
+    );
+    expect(disabled.status).toBe(503);
+    expect(await disabled.json()).toMatchObject({ error: AI_FAILURE_MESSAGE });
+  });
+});

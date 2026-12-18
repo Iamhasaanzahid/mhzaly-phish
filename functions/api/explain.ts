@@ -1,5 +1,6 @@
 import {
   AI_FAILURE_MESSAGE,
+  AI_GATEWAY_MODEL_DEFAULT,
   AI_MODEL_DEFAULT,
   AI_RATE_LIMIT_MAX,
   AI_RATE_LIMIT_WINDOW_MS,
@@ -20,6 +21,10 @@ export interface ExplainEnv {
   AI_PROVIDER?: string;
   AI?: AiBinding;
   AI_MODEL?: string;
+  /** Deployed private Ollama-compatible gateway (production-safe provider). */
+  AI_GATEWAY_URL?: string;
+  AI_GATEWAY_TOKEN?: string;
+  AI_GATEWAY_MODEL?: string;
   OLLAMA_URL?: string;
   OLLAMA_MODEL?: string;
 }
@@ -64,10 +69,32 @@ function isLocalHost(hostname: string): boolean {
   return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '0.0.0.0';
 }
 
-/** Provider selected from env. Ollama is dev-only and never active in production. */
+function parseGatewayBase(raw: string | undefined): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol !== 'https:') return null;
+    if (url.username || url.password) return null;
+    return url.toString().replace(/\/$/, '');
+  } catch {
+    return null;
+  }
+}
+
+function hasGatewayConfig(env: ExplainEnv | undefined): boolean {
+  const token = typeof env?.AI_GATEWAY_TOKEN === 'string' ? env.AI_GATEWAY_TOKEN.trim() : '';
+  return Boolean(token && parseGatewayBase(env?.AI_GATEWAY_URL));
+}
+
+/**
+ * Provider selected from env. `ollama` is local-dev only and never active in
+ * production; `ollama-cloud` talks server-side to the deployed authenticated
+ * AI gateway and is only enabled when both its URL and token are configured.
+ */
 export function resolveProvider(env: ExplainEnv | undefined, request?: Request): AiProvider {
   const raw = typeof env?.AI_PROVIDER === 'string' ? env.AI_PROVIDER.trim().toLowerCase() : '';
   if (raw === 'workers-ai') return 'workers-ai';
+  if (raw === 'ollama-cloud') return hasGatewayConfig(env) ? 'ollama-cloud' : 'none';
   if (raw === 'ollama') {
     if (!request) return 'none';
     try {
@@ -217,9 +244,21 @@ export function extractGeneratedText(result: unknown): string {
   return '';
 }
 
+export interface AiPrompt {
+  system: string;
+  user: string;
+}
+
+function chatMessages(prompt: AiPrompt) {
+  return [
+    { role: 'system', content: prompt.system },
+    { role: 'user', content: prompt.user },
+  ];
+}
+
 async function callWorkersAi(
   env: ExplainEnv,
-  userPrompt: string,
+  prompt: AiPrompt,
   signal: AbortSignal,
 ): Promise<string> {
   const binding = env.AI;
@@ -228,13 +267,9 @@ async function callWorkersAi(
   }
   const model =
     typeof env.AI_MODEL === 'string' && env.AI_MODEL.trim() ? env.AI_MODEL.trim() : AI_MODEL_DEFAULT;
-  const messages = [
-    { role: 'system', content: AI_SYSTEM_PROMPT },
-    { role: 'user', content: userPrompt },
-  ];
   const result = await waitWithAbort(
     binding.run(model, {
-      messages,
+      messages: chatMessages(prompt),
       max_completion_tokens: 400,
       temperature: 0.2,
       chat_template_kwargs: { enable_thinking: false },
@@ -246,25 +281,21 @@ async function callWorkersAi(
 
 async function callOllama(
   env: ExplainEnv,
-  userPrompt: string,
+  prompt: AiPrompt,
   signal: AbortSignal,
   fetcher: typeof fetch,
 ): Promise<string> {
   const model = typeof env.OLLAMA_MODEL === 'string' ? env.OLLAMA_MODEL.trim() : '';
   if (!model) throw new Error('OLLAMA_MODEL is missing');
-  const base = parseOllamaBase(env.OLLAMA_URL);
-  const messages = [
-    { role: 'system', content: AI_SYSTEM_PROMPT },
-    { role: 'user', content: userPrompt },
-  ];
+  const base = parseGatewayBase(env.OLLAMA_URL) ?? parseOllamaBase(env.OLLAMA_URL);
   const requestPromise = fetcher(`${base}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       model,
-      messages,
+      messages: chatMessages(prompt),
       stream: false,
-      options: { temperature: 0.2, num_predict: 260 },
+      options: { temperature: 0.2, num_predict: 400 },
     }),
     signal,
   }).then(async (response) => {
@@ -273,6 +304,57 @@ async function callOllama(
     return extractGeneratedText(data);
   });
   return waitWithAbort(requestPromise, signal);
+}
+
+/** Server-side call to the deployed authenticated AI gateway (Ollama-compatible API). */
+async function callOllamaCloud(
+  env: ExplainEnv,
+  prompt: AiPrompt,
+  signal: AbortSignal,
+  fetcher: typeof fetch,
+): Promise<string> {
+  const base = parseGatewayBase(env.AI_GATEWAY_URL);
+  const token = typeof env.AI_GATEWAY_TOKEN === 'string' ? env.AI_GATEWAY_TOKEN.trim() : '';
+  if (!base || !token) throw new Error('AI gateway configuration is missing');
+  const model =
+    typeof env.AI_GATEWAY_MODEL === 'string' && env.AI_GATEWAY_MODEL.trim()
+      ? env.AI_GATEWAY_MODEL.trim()
+      : AI_GATEWAY_MODEL_DEFAULT;
+  const requestPromise = fetcher(`${base}/api/chat`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      model,
+      messages: chatMessages(prompt),
+      stream: false,
+      options: { temperature: 0.2, num_predict: 400 },
+    }),
+    signal,
+  }).then(async (response) => {
+    if (!response.ok) throw new Error(`AI gateway upstream HTTP ${response.status}`);
+    const data: unknown = await response.json();
+    return extractGeneratedText(data);
+  });
+  return waitWithAbort(requestPromise, signal);
+}
+
+/** Call the configured provider. Throws on failure; callers sanitize the text. */
+export async function callAiProvider(
+  env: ExplainEnv,
+  request: Request,
+  prompt: AiPrompt,
+  signal: AbortSignal,
+  fetcher: typeof fetch = fetch,
+): Promise<string> {
+  const provider = resolveProvider(env, request);
+  if (provider === 'workers-ai') return callWorkersAi(env, prompt, signal);
+  if (provider === 'ollama') return callOllama(env, prompt, signal, fetcher);
+  if (provider === 'ollama-cloud') return callOllamaCloud(env, prompt, signal, fetcher);
+  throw new Error('AI provider is disabled');
 }
 
 async function readLimitedBody(
@@ -398,10 +480,13 @@ export async function handleExplainRequest(
   const userPrompt = buildAiUserPrompt(payload);
 
   try {
-    const raw =
-      provider === 'workers-ai'
-        ? await callWorkersAi(env, userPrompt, controller.signal)
-        : await callOllama(env, userPrompt, controller.signal, options.fetcher ?? fetch);
+    const raw = await callAiProvider(
+      env,
+      request,
+      { system: AI_SYSTEM_PROMPT, user: userPrompt },
+      controller.signal,
+      options.fetcher ?? fetch,
+    );
     const explanation = sanitizeAiOutput(raw);
     if (!explanation) {
       console.error('[api/explain] provider returned no usable text');

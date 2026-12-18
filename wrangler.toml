@@ -8,5 +8,11 @@ pages_build_output_dir = "dist"
 binding = "AI"
 
 [vars]
-AI_PROVIDER = "workers-ai"
+AI_PROVIDER = "ollama-cloud"
+AI_GATEWAY_URL = "https://ollama-cloud.mhzaly.workers.dev"
+AI_GATEWAY_MODEL = "llama-3.3-70b"
+# Optional Workers AI fallback/switch: set AI_PROVIDER = "workers-ai".
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+
+# Secret (never commit): AI_GATEWAY_TOKEN is set with
+#   npx wrangler pages secret put AI_GATEWAY_TOKEN --project-name mhzaly-phish

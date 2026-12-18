@@ -29,7 +29,13 @@ export const AI_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
  */
 export const AI_MODEL_DEFAULT = '@cf/google/gemma-4-26b-a4b-it';
 
-export const AI_PROVIDERS = ['none', 'workers-ai', 'ollama'] as const;
+/**
+ * Model served by the deployed private Ollama-compatible AI gateway
+ * (llama-3.3-70b is multilingual and non-reasoning, good for Roman Urdu + English).
+ */
+export const AI_GATEWAY_MODEL_DEFAULT = 'llama-3.3-70b';
+
+export const AI_PROVIDERS = ['none', 'workers-ai', 'ollama', 'ollama-cloud'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 
 export const AI_VERDICTS = ['SAFE', 'SUSPICIOUS', 'DANGEROUS'] as const;
