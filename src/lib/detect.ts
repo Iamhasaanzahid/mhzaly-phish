@@ -1,8 +1,10 @@
 import { BRANDS, OFFICIAL_DOMAINS, SUSPICIOUS_TLDS } from './brands';
 import type { ExtractedUrl } from './types';
 import {
+  normalizeRomanForMatch,
   normalizeUrduForMatch,
   normalizeUrduForMatchWithMap,
+  tokenizeRomanText,
   getPublicSuffix,
   getRegistrableDomain,
   getSubdomainLabels,
@@ -343,24 +345,82 @@ function isLatinTerm(term: string): boolean {
   return /^[\x20-\x7E]+$/.test(term);
 }
 
-const LURE_PATTERNS: { term: string; regex: RegExp }[] = LURE_TERMS.map((rawTerm) => {
+/**
+ * Roman/English token comparison: exact normalized match, or for terms of 6+
+ * letters only (lure keywords) Levenshtein edit distance <= 1. Short words are
+ * exact so ordinary text is not falsely matched.
+ */
+function tokenEditMatch(termToken: string, candidateToken: string): boolean {
+  if (termToken === candidateToken) return true;
+  if (termToken.length < 6) return false;
+  if (Math.abs(termToken.length - candidateToken.length) > 1) return false;
+  return levenshtein(termToken, candidateToken) <= 1;
+}
+
+interface LatinLurePattern {
+  term: string;
+  tokens: string[];
+}
+
+const LATIN_LURE_PATTERNS: LatinLurePattern[] = LURE_TERMS.filter(isLatinTerm).map((term) => ({
+  term,
+  tokens: normalizeRomanForMatch(term).split(' ').filter(Boolean),
+}));
+
+const URDU_LURE_PATTERNS: { term: string; regex: RegExp }[] = LURE_TERMS.filter(
+  (term) => !isLatinTerm(term),
+).map((rawTerm) => {
   const term = normalizeUrduForMatch(rawTerm);
   const body = termPattern(term);
-  const boundary = isLatinTerm(term)
-    ? `(?<![a-z0-9])${body}(?![a-z0-9])`
-    : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`;
+  const boundary = `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`;
   return { term, regex: new RegExp(boundary, 'giu') };
 });
 
 /**
- * Find lure/urgency phrases after Urdu matching normalization. `raw` and
- * `start`/`end` always refer back to the original text so evidence quotes
- * exactly what the user pasted.
+ * Match Roman Urdu / English lure phrases with documented normalisation
+ * (lowercase, punctuation stripped, 3+ repeats collapsed to 2, variant map)
+ * and fuzzy edit distance <= 1 for keywords of 6+ letters. Evidence quotes
+ * exact original words.
+ */
+function detectLatinLureLanguage(text: string): TextMatch[] {
+  const tokens = tokenizeRomanText(text);
+  const found: TextMatch[] = [];
+  if (tokens.length === 0) return found;
+  for (const { term, tokens: termTokens } of LATIN_LURE_PATTERNS) {
+    if (termTokens.length === 0) continue;
+    for (let start = 0; start + termTokens.length <= tokens.length; start += 1) {
+      let matched = true;
+      for (let offset = 0; offset < termTokens.length; offset += 1) {
+        const candidate = tokens[start + offset];
+        if (!candidate || !tokenEditMatch(termTokens[offset] ?? '', candidate.normalized)) {
+          matched = false;
+          break;
+        }
+      }
+      if (!matched) continue;
+      const first = tokens[start];
+      const last = tokens[start + termTokens.length - 1];
+      if (!first || !last) continue;
+      found.push({
+        term,
+        raw: text.slice(first.start, last.end),
+        start: first.start,
+        end: last.end,
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * Find lure/urgency phrases after Roman normalization, fuzzy matching and
+ * Urdu-script matching normalization. `raw` and `start`/`end` always refer
+ * back to the original text so evidence quotes exactly what the user pasted.
  */
 export function detectLureLanguage(text: string): TextMatch[] {
+  const found: TextMatch[] = [...detectLatinLureLanguage(text)];
   const { text: matchText, map } = normalizeUrduForMatchWithMap(text);
-  const found: TextMatch[] = [];
-  for (const { term, regex } of LURE_PATTERNS) {
+  for (const { term, regex } of URDU_LURE_PATTERNS) {
     regex.lastIndex = 0;
     for (const match of matchText.matchAll(regex)) {
       if (match.index === undefined) continue;
@@ -751,6 +811,102 @@ export function detectLocalScamPatterns(prose: string): LocalScamMatch[] {
   }
 
   return matches;
+}
+
+// ---------------------------------------------------------------------------
+// PK-005: prize / money claim without a link (claim + amount + call-to-action)
+// ---------------------------------------------------------------------------
+
+/**
+ * Documented PK-005 vocabulary. All terms are matched after Roman Urdu
+ * normalisation (lowercase, punctuation stripped, 3+ repeats collapsed to 2,
+ * variant map) and, for tokens of 6+ letters, fuzzy edit distance <= 1.
+ */
+export const PK005_CLAIM_TERMS: readonly string[] = [
+  'mubarak', 'lottery', 'inam', 'jeeta', 'nikla', 'mila', 'won', 'winner', 'prize',
+];
+export const PK005_AMOUNT_WORDS: readonly string[] = [
+  'lakh', 'crore', 'hazar', 'rs', 'rupees',
+];
+export const PK005_ACTION_TERMS: readonly string[] = [
+  'claim', 'click', 'link', 'lnk', 'abhi', 'turant', 'verify', 'apply', 'bhejein', 'send',
+];
+
+export interface PrizeClaimMatch {
+  claims: TextMatch[];
+  /** Exact original amount token(s), e.g. "1", "lakh", "25000", "rs", "$". */
+  amounts: string[];
+  actions: TextMatch[];
+}
+
+function matchClaimToken(token: { raw: string; normalized: string; start: number; end: number }): TextMatch | null {
+  // "mile" is a common Roman Urdu spelling of "mila" (e.g. "25000 rs mile hain").
+  const candidate = token.normalized === 'mile' ? 'mila' : token.normalized;
+  for (const term of PK005_CLAIM_TERMS) {
+    if (tokenEditMatch(term, candidate)) {
+      return { term, raw: token.raw, start: token.start, end: token.end };
+    }
+  }
+  return null;
+}
+
+function matchActionToken(token: { raw: string; normalized: string; start: number; end: number }): TextMatch | null {
+  for (const term of PK005_ACTION_TERMS) {
+    if (tokenEditMatch(term, token.normalized)) {
+      return { term, raw: token.raw, start: token.start, end: token.end };
+    }
+  }
+  return null;
+}
+
+/**
+ * Detect a prize/money claim (win word + amount + call-to-action) for PK-005.
+ * Deterministic and explainable: returns the exact original matched words.
+ */
+export function detectPrizeClaimPattern(text: string): PrizeClaimMatch | null {
+  const tokens = tokenizeRomanText(text);
+  if (tokens.length === 0) return null;
+  const claimHits: TextMatch[] = [];
+  const actionHits: TextMatch[] = [];
+  const amountHits: { raw: string; start: number }[] = [];
+  const amountWordSet = new Set(PK005_AMOUNT_WORDS);
+
+  for (const token of tokens) {
+    const claim = matchClaimToken(token);
+    if (claim) claimHits.push(claim);
+    const action = matchActionToken(token);
+    if (action) actionHits.push(action);
+    if (/^\d{4,}$/.test(token.normalized) || amountWordSet.has(token.normalized)) {
+      amountHits.push({ raw: token.raw, start: token.start });
+    }
+  }
+
+  // Comma-grouped amounts such as 25,000 or 1,00,000 (tokenizer splits on commas).
+  for (const match of text.matchAll(/(?<![\d,])\d{1,3}(?:,\d{2,3})+(?![\d,])/g)) {
+    if (match.index === undefined) continue;
+    if (match[0].replace(/\D/g, '').length >= 4) {
+      amountHits.push({ raw: match[0], start: match.index });
+    }
+  }
+  // Dollar sign is an explicit amount marker.
+  const dollarIndex = text.indexOf('$');
+  if (dollarIndex >= 0) amountHits.push({ raw: '$', start: dollarIndex });
+
+  amountHits.sort((a, b) => a.start - b.start);
+  const amounts = Array.from(new Set(amountHits.map((hit) => hit.raw)));
+  if (claimHits.length === 0 || amounts.length === 0 || actionHits.length === 0) return null;
+
+  return { claims: claimHits, amounts, actions: actionHits };
+}
+
+/** Exact original word `link` / `lnk` (used as a link request for PK-002). */
+export function detectLinkWord(text: string): TextMatch | null {
+  for (const token of tokenizeRomanText(text)) {
+    if (token.normalized === 'link' || token.normalized === 'lnk') {
+      return { term: token.normalized, raw: token.raw, start: token.start, end: token.end };
+    }
+  }
+  return null;
 }
 
 /**

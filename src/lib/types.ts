@@ -9,6 +9,7 @@ export type RuleId =
   | 'PK-002'
   | 'PK-003'
   | 'PK-004'
+  | 'PK-005'
   | 'DOM-001'
   | 'DOM-002'
   | 'DOM-003'
@@ -133,6 +134,8 @@ export interface AnalysisResult {
   simulated: boolean;
   /** Overall provenance of the result. SIMULATED wins for scripted demos. */
   provenance: Provenance;
+  /** Honest zero-point hint for a no-link, no-rule MESSAGE (SAFE). */
+  safeHint?: LocalizedText;
 }
 
 export interface ExtractedUrl {

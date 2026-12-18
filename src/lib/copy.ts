@@ -66,6 +66,13 @@ export const SAFE_GUARANTEE: LocalizedText = {
   ur: 'یہ ضمانت نہیں ہے۔ پھر بھی OTP، PIN یا شناختی کارڈ کسی کو نہ دیں۔',
 };
 
+/** Honest zero-point hint for a MESSAGE with no link/domain/IP and no scoring rule. */
+export const SAFE_NO_LINK_HINT: LocalizedText = {
+  roman: 'Koi link nahi mila. Agar message paisay, OTP ya CNIC maangta hai to phir bhi ehtiyat karein.',
+  en: 'No link was found. If the message asks for money, OTP or CNIC, still be careful.',
+  ur: 'کوئی لنک نہیں ملا۔ اگر پیغام پیسے، OTP یا شناختی کارڈ مانگ رہا ہے تو پھر بھی احتیاط کریں۔',
+};
+
 export const ADVICE: Record<Verdict, LocalizedText> = {
   SAFE: {
     roman: 'Yeh guarantee nahi hai. Phir bhi OTP, PIN ya CNIC kisi ko na dein.',

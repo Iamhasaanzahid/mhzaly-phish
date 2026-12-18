@@ -1,16 +1,20 @@
 import { OFFICIAL_DOMAINS, SHORTENER_DOMAINS } from './brands';
-import { ADVICE, CATEGORY_LABELS, HEADLINES } from './copy';
+import { ADVICE, CATEGORY_LABELS, HEADLINES, SAFE_NO_LINK_HINT } from './copy';
 import {
   detectBrandLookalike,
   detectDomainSignals,
+  detectLinkWord,
   detectLocalScamPatterns,
   detectLureLanguage,
   detectPaymentRequests,
+  detectPrizeClaimPattern,
   detectSensitiveRequests,
   SENSITIVE_OBJECT_TERMS,
   type LocalScamCategory,
   type LocalScamMatch,
+  type PrizeClaimMatch,
   type SensitiveRequest,
+  type TextMatch,
 } from './detect';
 import {
   hasARecord,
@@ -71,7 +75,7 @@ interface DraftFinding {
 }
 
 const SCORING_ORDER: RuleId[] = [
-  'PK-001', 'PK-002', 'PK-003', 'PK-004',
+  'PK-001', 'PK-002', 'PK-003', 'PK-004', 'PK-005',
   'DOM-001', 'DOM-002', 'DOM-003', 'DOM-004', 'DOM-005',
   'URL-001', 'DNS-001', 'DNS-002', 'COR-001',
 ];
@@ -152,6 +156,7 @@ function pk002Draft(
   requests: SensitiveRequest[],
   hasLink: boolean,
   primaryLink: string | null,
+  linkWord: TextMatch | null,
 ): DraftFinding | null {
   const hasOtpPin = requests.some((request) => request.kind === 'otp' || request.kind === 'pin');
   // Sensitive object names (CNIC / OTP / PIN) live in the documented Urdu term
@@ -163,6 +168,7 @@ function pk002Draft(
     const reqSnippets = requests.map((request) => request.snippet);
     const parts: string[] = [`Lure/urgency: ${quoteList(lureRaws)}`];
     if (hasLink && primaryLink) parts.push(`link: "${primaryLink}"`);
+    else if (hasLink && linkWord) parts.push(`link request: ${quoteList([linkWord.raw])}`);
     if (reqSnippets.length) parts.push(`sensitive request: ${quoteList(reqSnippets)}`);
     const evidence = `${parts.join('; ')}.`;
     return {
@@ -286,6 +292,26 @@ function pk004Draft(
     origin: 'RULE MATCH',
     category: 'scam',
     reasons: LOCAL_SCAM_REASONS[primary],
+  };
+}
+
+function pk005Draft(match: PrizeClaimMatch): DraftFinding {
+  const claims = quoteList(match.claims.map((hit) => hit.raw));
+  const amounts = quoteList(match.amounts);
+  const actions = quoteList(match.actions.map((hit) => hit.raw));
+  return {
+    ruleId: 'PK-005',
+    title: 'Prize or money claim without a link',
+    points: 25,
+    evidence: `Prize/money claim pattern: claim words ${claims}; amount ${amounts}; call-to-action ${actions}.`,
+    origin: 'RULE MATCH',
+    category: 'scam',
+    reasons: {
+      roman:
+        'Inam ya paisay ka dawa (amount aur claim/click ke sath) hai magar bharosemand link nahi — ehtiyat karein.',
+      en: 'A prize or money claim with an amount and a call-to-action appears without a trusted link — be careful.',
+      ur: 'انعام یا پیسے کا دعویٰ (رقم اور claim/click کے ساتھ) ہے مگر قابلِ اعتماد لنک نہیں — احتیاط کریں۔',
+    },
   };
 }
 
@@ -422,13 +448,18 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
     drafts.push(pk001Draft(hit, sourceRaw));
   }
 
+  // Message prose with links/domains/IPs masked (same indices, spaces only).
+  const prose = messageProse(text, extraction);
+
   // ---- PK-002: lure + link / sensitive request; OTP/PIN alone +25 ----------
   const lures = detectLureLanguage(text);
   const requests = detectSensitiveRequests(text);
   const primaryLink =
     extraction.urls[0]?.raw ?? extraction.standaloneDomains[0]?.raw ?? null;
-  const hasLink = Boolean(primaryLink);
-  const pk002 = pk002Draft(lures, requests, hasLink, primaryLink);
+  // A bare word "link"/"lnk" without a real URL counts as a link request.
+  const linkWord = detectLinkWord(prose);
+  const hasLink = Boolean(primaryLink) || Boolean(linkWord);
+  const pk002 = pk002Draft(lures, requests, hasLink, primaryLink, linkWord);
   if (pk002) drafts.push(pk002);
 
   // ---- PK-003: shortener / raw-IP link inside a text message with PK-002 ----
@@ -468,7 +499,6 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
 
   // ---- PK-004: local scam pattern + link / sensitive or payment request ----
   if (inputKind === 'MESSAGE' || inputKind === 'LOG') {
-    const prose = messageProse(text, extraction);
     const scamMatches = detectLocalScamPatterns(prose);
     const paymentRequests = detectPaymentRequests(prose);
     const hasLinkForScam =
@@ -492,6 +522,10 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
       );
     }
   }
+
+  // ---- PK-005: prize/money claim + amount + call-to-action ----------------
+  const prizeClaim = detectPrizeClaimPattern(prose);
+  if (prizeClaim) drafts.push(pk005Draft(prizeClaim));
 
   // ---- DOM-001..DOM-004: per-domain structural rules -----------------------
   for (const domain of extraction.domains) {
@@ -708,6 +742,12 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
 
   // ---- Zero-point observations for a complete 2-3 reason verdict -------------
   const distinctScoringRules = new Set(drafts.filter((d) => d.points > 0).map((d) => d.ruleId));
+  const hasLinkDomainOrIp =
+    extraction.urls.length > 0 || extraction.standaloneDomains.length > 0 || extraction.ips.length > 0;
+  const safeHint =
+    inputKind === 'MESSAGE' && !hasLinkDomainOrIp && distinctScoringRules.size === 0
+      ? SAFE_NO_LINK_HINT
+      : undefined;
   if (distinctScoringRules.size < 2) {
     const matched = Array.from(distinctScoringRules);
     drafts.push({
@@ -716,7 +756,7 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
       points: 0,
       evidence:
         matched.length === 0
-          ? 'No scoring rule matched. Rules checked: PK-001, PK-002, PK-003, PK-004, DOM-001, DOM-002, DOM-003, DOM-004, DOM-005, URL-001, DNS-001, DNS-002.'
+          ? 'No scoring rule matched. Rules checked: PK-001, PK-002, PK-003, PK-004, PK-005, DOM-001, DOM-002, DOM-003, DOM-004, DOM-005, URL-001, DNS-001, DNS-002.'
           : `Only ${matched.join(', ')} matched; no other scoring rule fired.`,
       origin: 'RULE MATCH',
       category: 'observation',
@@ -727,23 +767,24 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
       },
     });
   }
-  const hasLinkDomainOrIp =
-    extraction.urls.length > 0 || extraction.standaloneDomains.length > 0 || extraction.ips.length > 0;
   if (!hasLinkDomainOrIp) {
     const extractedParts: string[] = [];
     if (extraction.phones.length) extractedParts.push(`${extraction.phones.length} phone number(s)`);
     if (extraction.cnics.length) extractedParts.push(`${extraction.cnics.length} CNIC(s)`);
+    const baseEvidence =
+      extractedParts.length > 0
+        ? `No URL, domain or IP indicator was found. Extracted instead: ${extractedParts.join(', ')}.`
+        : 'No URL, domain, IP, phone or CNIC indicator was found in the input.';
     drafts.push({
       ruleId: 'SAFE-002',
       title: 'No link, domain or IP found',
       points: 0,
-      evidence:
-        extractedParts.length > 0
-          ? `No URL, domain or IP indicator was found. Extracted instead: ${extractedParts.join(', ')}.`
-          : 'No URL, domain, IP, phone or CNIC indicator was found in the input.',
+      evidence: safeHint
+        ? `${baseEvidence} Hint: ${safeHint.roman} / ${safeHint.en}`
+        : baseEvidence,
       origin: 'RULE MATCH',
       category: 'observation',
-      reasons: {
+      reasons: safeHint ?? {
         roman: 'Input mein koi link, domain ya IP nahi mila.',
         en: 'No link, domain or IP was found in the input.',
         ur: 'ان پٹ میں کوئی لنک، ڈومین یا IP نہیں ملا۔',
@@ -853,5 +894,6 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
     rdap: rdapResults,
     simulated,
     provenance,
+    ...(safeHint ? { safeHint } : {}),
   };
 }

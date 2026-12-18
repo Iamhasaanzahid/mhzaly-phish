@@ -161,6 +161,116 @@ export function normalizeUrduForMatch(input: string): string {
   return normalizeUrduForMatchWithMap(input).text;
 }
 
+/**
+ * Documented Roman Urdu spelling variant map used before matching. Keys are
+ * lowercased, punctuation-stripped tokens after collapsing 3+ repeated letters
+ * to 2; values are the canonical token used by deterministic rules. The
+ * original input is never modified — evidence always quotes the original word.
+ */
+export const ROMAN_URDU_VARIANT_MAP: Readonly<Record<string, string>> = {
+  hai: 'hai',
+  hy: 'hai',
+  ha: 'hai',
+  ae: 'hai',
+  ai: 'hai',
+  hoa: 'hua',
+  hua: 'hua',
+  hoya: 'hua',
+  kr: 'kar',
+  kro: 'kar',
+  karo: 'kar',
+  karoa: 'kar',
+  karen: 'kar',
+  karein: 'kar',
+  krein: 'kar',
+  kren: 'kar',
+  pr: 'par',
+  par: 'par',
+  per: 'par',
+  mubarak: 'mubarak',
+  mubarik: 'mubarak',
+  mbarak: 'mubarak',
+  lottery: 'lottery',
+  lotri: 'lottery',
+  lotary: 'lottery',
+  inam: 'inam',
+  inaam: 'inam',
+  anam: 'inam',
+  nikal: 'nikla',
+  nikli: 'nikla',
+  nikla: 'nikla',
+  mila: 'mila',
+  mili: 'mila',
+  mil: 'mila',
+  jeeta: 'jeeta',
+  jita: 'jeeta',
+  jeeti: 'jeeta',
+  claim: 'claim',
+  clam: 'claim',
+  claaim: 'claim',
+  lakh: 'lakh',
+  lac: 'lakh',
+  lack: 'lakh',
+  crore: 'crore',
+  karor: 'crore',
+  rs: 'rs',
+  rupay: 'rs',
+  rupees: 'rs',
+  rupaye: 'rs',
+  abhi: 'abhi',
+  abi: 'abhi',
+  abhee: 'abhi',
+};
+
+/** Collapse runs of 3+ repeated letters to 2 (e.g. "claaaim" -> "claaim"). */
+export function collapseRepeatedLetters(value: string): string {
+  return value.replace(/([a-z])\1{2,}/g, '$1$1');
+}
+
+/** Normalise one lowercased Roman token: strip handled by tokeniser, collapse + map. */
+export function normalizeRomanToken(token: string): string {
+  const lower = token.toLowerCase();
+  const collapsed = collapseRepeatedLetters(lower);
+  return ROMAN_URDU_VARIANT_MAP[collapsed] ?? collapsed;
+}
+
+export interface RomanMatchToken {
+  /** Exact source token (original case, punctuation already split out). */
+  raw: string;
+  /** Lowercased, repeat-collapsed and variant-mapped token. */
+  normalized: string;
+  start: number;
+  end: number;
+}
+
+/** Split text into ASCII-letter/digit tokens, stripping punctuation. */
+export function tokenizeRomanText(input: string): RomanMatchToken[] {
+  const tokens: RomanMatchToken[] = [];
+  for (const match of input.matchAll(/[A-Za-z0-9]+/g)) {
+    if (match.index === undefined) continue;
+    const raw = match[0];
+    tokens.push({
+      raw,
+      normalized: normalizeRomanToken(raw),
+      start: match.index,
+      end: match.index + raw.length,
+    });
+  }
+  return tokens;
+}
+
+/**
+ * Normalised Roman Urdu representation for deterministic matching:
+ * lowercase, punctuation stripped (tokens split), 3+ repeated letters collapsed
+ * to 2, then the documented variant map applied. Display still uses the
+ * original input; evidence slices the exact matched original words.
+ */
+export function normalizeRomanForMatch(input: string): string {
+  return tokenizeRomanText(input)
+    .map((token) => token.normalized)
+    .join(' ');
+}
+
 export function stripIpBrackets(host: string): string {
   const h = host.trim().toLowerCase();
   if (h.startsWith('[') && h.endsWith(']')) return h.slice(1, -1);
