@@ -138,13 +138,13 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 - **Tier 3 (done)** — RDAP domain-age rule (`DOM-005`), evidence graph (4 columns, no overlaps, click path highlight, zoom/pan), "Show me a trap" simulated demo, Markdown report with defanged indicators and provenance tag on every line, new `mhzaly-phish.pages.dev` deployment.
 - **Upgrades 1–5 (done)** — Urdu-script `PK-002`, `PK-004` local scam patterns, Report banayein, PWA/offline service worker + manifest, clipboard paste/empty strip/focus + reveal/Forward to family/360 px keyboard + AA contrast.
 
-## Final verification (2026-12-18)
+## Final verification (2026-12-18, re-verified for cleanup)
 
 Mobile check: performed manually by the author on a real Android phone (Brave browser) on 19 December 2026.
 
 ### Commands & results
 
-- `npx tsc --noEmit` — clean.
+- `npx tsc --noEmit` — clean (exit 0).
 - `npx vitest run` — **172 tests across 17 files, all passing** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `rdap`, `tier2`, `tier3`, `ui`, `errorBoundary`, `evidenceGraph`, `upgrade1`–`upgrade5`).
 - `npm run build` — initial JS **87.21 kB gzip** (app **41.95 kB gzip** + React **45.26 kB gzip**, budget ≤ 250 kB); lazy chunks EvidencePanel **7.01 kB gzip**, ShareModal **5.43 kB gzip**; CSS **6.82 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2.7 kB** (`mhzaly-shell-c1335b219294`, 13 precache URLs).
 - `node scripts/check-pwa.mjs` — **8 PASS, 0 FAIL** (manifest fields, icon pixel sizes, index links, CSP `worker-src 'self'; manifest-src 'self'`, built precache/version, SW offline-safety/update behavior).
