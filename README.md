@@ -15,19 +15,19 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
 2. Normalisation strips zero-width characters, handles Urdu script / Roman Urdu / English, and classifies the input as `URL`, `DOMAIN`, `IP`, `MESSAGE` or `LOG`.
 3. Deterministic checks run **in your browser**:
    - `PK-001` brand lookalike (Levenshtein / subdomain / path squatting, official-domain whitelist)
-   - `PK-002` Urdu-script, Roman or English lure or urgency language + OTP/PIN/CNIC/card requests (negations excluded)
-   - `PK-003` link shorteners or raw-IP links inside a lure
-   - `PK-004` local Pakistani scam patterns (parcel, utility bill, prize/loan/job, WhatsApp/Telegram group) when paired with a link or sensitive/payment request
+   - `PK-002` Urdu-script, Roman or English lure/urgency language with a link or CNIC/OTP/PIN/card request, or an OTP/PIN request alone (negations excluded)
+   - `PK-003` link shortener or raw-IP link inside a `MESSAGE`/`LOG` that matched `PK-002`
+   - `PK-004` local Pakistani scam patterns (parcel, utility bill, prize/loan/job, WhatsApp/Telegram group) in `MESSAGE`/`LOG` prose with a link/domain/IP or sensitive/payment request
    - `DOM-001` punycode (`xn--`)
-   - `DOM-002` high-entropy domain names
-   - `DOM-003` excessive subdomain depth
-   - `DOM-004` suspicious TLD (never `.pk` family)
-   - `URL-001` credentials in URL or raw-IP host
+   - `DOM-002` unbroken host label token ≥ 12 characters with Shannon entropy ≥ 3.8
+   - `DOM-003` subdomain depth ≥ 4 labels
+   - `DOM-004` suspicious TLD in the documented list (never `.pk` family)
+   - `URL-001` embedded URL credentials or raw-IP host
 4. Live checks run for at most **3 domains**:
-   - DNS-over-HTTPS to `cloudflare-dns.com/dns-query`, fallback `dns.google/resolve`, 4 s timeout (`DNS-001` NXDOMAIN, `DNS-002` missing mail auth on a lookalike)
+   - DNS-over-HTTPS to `cloudflare-dns.com/dns-query`, fallback `dns.google/resolve`, 4 s timeout (`DNS-001` NXDOMAIN; `DNS-002` resolving brand-lookalike domain with no MX, SPF or DMARC)
    - RDAP domain age through the same-origin `/api/rdap` Pages Function, 4 s timeout (`DOM-005` under 30 days)
    - If a lookup fails or times out, MHZALY says **check unavailable** and never guesses.
-5. `COR-001` correlates findings across categories. The score is clamped to 0–100:
+5. `COR-001` adds +10 when positive-point findings span ≥ 2 distinct scoring categories. The score is clamped to 0–100:
    - **0–24 SAFE** · **25–49 SUSPICIOUS** · **50–100 DANGEROUS**
    - DANGEROUS also requires a strong finding (`PK-001` brand lookalike, `PK-002` lure/sensitive request, `URL-001` embedded credentials, or a brand lookalike plus `DOM-001` punycode); `DNS-001` alone never makes DANGEROUS.
 
@@ -92,19 +92,19 @@ This is a heuristic checker, not a guarantee. It combines verifiable live signal
 
 | Rule | What it checks | Points |
 | --- | --- | --- |
-| `PK-001` | Brand lookalike on a non-official domain | +30 |
-| `PK-002` | Urdu-script, Roman or English lure/urgency language, or OTP/PIN request | +30 with link/request; OTP/PIN request alone +25 |
-| `PK-003` | Shortener or raw-IP link used in a lure | +15 |
-| `PK-004` | Local scam pattern (parcel, utility, prize/loan/job, group invite) with link or sensitive/payment request | +20 |
-| `DOM-001` | Punycode domain | +15 |
-| `DOM-002` | Entropy ≥ 3.8 and label ≥ 12 chars | +15 |
-| `DOM-003` | Subdomain depth ≥ 4 | +10 |
-| `DOM-004` | Suspicious TLD (never `.pk`) | +10 |
-| `DOM-005` | RDAP age under 30 days (live) | +20 |
-| `URL-001` | URL credentials or raw-IP host | +15 |
-| `DNS-001` | NXDOMAIN from live DoH | +10 |
-| `DNS-002` | Lookalike with no MX / SPF / DMARC (live) | +10 |
-| `COR-001` | Findings in ≥ 2 categories | +10 |
+| `PK-001` | Brand lookalike on a non-official domain (Levenshtein/substring, subdomain or path token; official domains whitelisted) | +30 |
+| `PK-002` | Lure/urgency language with a link or sensitive request (CNIC/OTP/PIN/card); OTP/PIN request alone also scores | +30 (lure + link/request); +25 (OTP/PIN request only) |
+| `PK-003` | Link shortener or raw-IP link inside a `MESSAGE`/`LOG` that already matched `PK-002` | +15 |
+| `PK-004` | Local scam keyword in `MESSAGE`/`LOG` prose with a link/domain/IP, sensitive request or payment request | +20 |
+| `DOM-001` | Punycode (`xn--`) label in a hostname | +15 |
+| `DOM-002` | Unbroken host label token ≥ 12 characters with Shannon entropy ≥ 3.8 (best per host) | +15 |
+| `DOM-003` | Subdomain depth ≥ 4 labels | +10 |
+| `DOM-004` | Suspicious TLD in the documented list (never `.pk` family) | +10 |
+| `DOM-005` | RDAP registration age under 30 days (live) | +20 |
+| `URL-001` | Embedded URL credentials or a raw-IP host (one finding per distinct credential/raw-IP item) | +15 each |
+| `DNS-001` | NXDOMAIN from live DoH A lookup | +10 |
+| `DNS-002` | Resolving brand-lookalike domain with no MX, SPF or DMARC records (live) | +10 |
+| `COR-001` | Positive-point findings in ≥ 2 distinct scoring categories (one finding) | +10 |
 
 Zero-point observations (`DNS-000`, `DNS-ERR`, `SAFE-001`, `SAFE-002`) keep the reason list honest and traceable.
 
