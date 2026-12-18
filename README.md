@@ -15,9 +15,11 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
 2. Normalisation strips zero-width characters, handles Urdu script / Roman Urdu / English, and classifies the input as `URL`, `DOMAIN`, `IP`, `MESSAGE` or `LOG`.
 3. Deterministic checks run **in your browser**:
    - `PK-001` brand lookalike (Levenshtein / subdomain / path squatting, official-domain whitelist)
-   - `PK-002` Urdu-script, Roman or English lure/urgency language with a link or CNIC/OTP/PIN/card request, or an OTP/PIN request alone (negations excluded)
+   - `PK-002` Urdu-script, Roman or English lure/urgency language (after Roman spelling normalization and Urdu-script normalization) with a link or CNIC/OTP/PIN/card request, or an OTP/PIN request alone (negations excluded)
    - `PK-003` link shortener or raw-IP link inside a `MESSAGE`/`LOG` that matched `PK-002`
    - `PK-004` local Pakistani scam patterns (parcel, utility bill, prize/loan/job, WhatsApp/Telegram group) in `MESSAGE`/`LOG` prose with a link/domain/IP or sensitive/payment request
+   - `PK-005` prize or money claim without a link: win/money claim + amount (4+ digits, lakh/crore/hazar/rs/rupees/$) + call-to-action (`claim`, `click`, `link`, `abhi`, `turant`, `verify`, `apply`, `bhejein`, `send`)
+   - A SAFE `MESSAGE` with no link/domain/IP and no scoring rule still adds a zero-point honest hint: the message might ask for money/OTP/CNIC, so stay careful.
    - `DOM-001` punycode (`xn--`)
    - `DOM-002` unbroken host label token ≥ 12 characters with Shannon entropy ≥ 3.8
    - `DOM-003` subdomain depth ≥ 4 labels
@@ -55,11 +57,17 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 
 ## What the five upgrades add (final)
 
-- **Upgrade 1 — Urdu-script lures (`PK-002`)**: `normalizeUrduForMatchWithMap` normalises Urdu-script text for matching while preserving evidence positions; Urdu lure terms (`LURE_TERMS`) and sensitive-request terms detect account-block/CNIC-verify style Urdu messages. Request objects (OTP/PIN/CNIC/card) are filtered out of lure evidence; negations remain excluded.
+- **Upgrade 1 — Urdu-script lures (`PK-002`)**: `normalizeUrduForMatchWithMap` normalises Urdu-script text before matching (removes diacritics and tatweel, unifies `ك/ک`, `ي/ی`, `ة/ہ/ھ`, converts Arabic-Indic and Eastern digits to ASCII) while preserving evidence positions and quoting the original matched phrase. Documented Urdu lure/request terms include `اکاؤنٹ بند`, `سم بند`, `شناختی کارڈ`, `سی این آئی سی`, `انعام`, `فوری`, `تصدیق`, `ویریفائی`, `او ٹی پی`, `پن کوڈ`, `لنک پر کلک`, `ابھی`, `معطل`. Request objects (OTP/PIN/CNIC/card) are filtered out of lure evidence; negations remain excluded.
 - **Upgrade 2 — `PK-004` local Pakistani scam patterns (+20)**: documented keyword arrays in `src/lib/detect.ts` (`PARCEL_BRAND_TOKENS`, `PARCEL_LURE_KEYWORDS`, `UTILITY_BRAND_TOKENS`, `UTILITY_LURE_KEYWORDS`, `UTILITY_CONTEXT_KEYWORDS`, `PRIZE_LOAN_JOB_KEYWORDS`, `GROUP_INVITE_KEYWORDS` → `PK004_KEYWORDS`). Categories: `parcel`, `utility`, `prize-loan-job`, `group-invite`; finding category `scam`. Fires only in message/log prose and only when the message also has a link, a CNIC/OTP/PIN/card request, or a payment request; URLs/domains/IPs are masked out of the prose so a domain alone can never trigger a keyword. Brands added to `BRANDS`: `tcs` (official `tcsexpress.com`), `leopards`, `k-electric`, `lesco`, `sngpl`, `careem` (`careem.com`), `foodpanda` (`foodpanda.pk`), `ptcl` (`ptcl.com.pk`), `nayatel`; token-only brands have no official domain and never flag a domain by themselves.
 - **Upgrade 3 — "Report banayein"**: shown next to Share only for `SUSPICIOUS`/`DANGEROUS`; copies a short Roman Urdu + English complaint (`src/lib/complaint.ts`) for the bank, telco or FIA NR3C containing verdict/score, date/time, defanged indicators and one-line rule evidence per finding. No authority phone number or email address; `aria-live="polite"` "Copied" confirmation.
 - **Upgrade 4 — PWA & offline honesty**: `public/manifest.webmanifest` (`name`/`short_name` `MHZALY`, `display: standalone`, `theme_color`/`background_color` `#05080F`, `start_url`/`scope` `/`, 192×192 + 512×512 PNG icons), generated `dist/sw.js` (`scripts/build-sw.mjs`, cache `mhzaly-shell-<content-hash>`), precaches the app shell, skips `/api/*`, `/sw.js` and cross-origin requests, network-first navigation, `skipWaiting()` + `clients.claim()`, `updateViaCache: 'none'`; shows `Naya version available` + `Refresh` when an older worker exists. Offline: local rules still run; DNS/RDAP return `unavailable` with `Offline — check unavailable` without calling fetch. RDAP domain age is shown in the evidence panel alongside DNS.
 - **Upgrade 5 — first-impression polish**: `Clipboard se paste karein` button (`navigator.clipboard.readText`, graceful denied/empty messages); empty-state strip `Link, SMS ya domain paste karein. 10 second mein jawab.`; after check the verdict card scrolls into view and receives focus (`tabIndex={-1}`, smooth/auto for reduced motion); 200 ms fade + rise `.verdict-reveal` disabled under `prefers-reduced-motion: reduce`; `Forward to family` share text/button (Roman Urdu advice + verdict/score + defanged indicators + `https://mhzaly-phish.pages.dev`, native share or clipboard fallback); `interactive-widget=resizes-visual` and `100svh`/`min-h-svh` stabilize the 360 px on-screen-keyboard layout; placeholder and all small-label colors audited to AA (≥ 4.5:1), placeholder now 6.46:1.
+
+### Free-spelled Roman Urdu normalization and `PK-005`
+
+- `normalizeRomanForMatch` (`src/lib/text.ts`) lowercases, splits punctuation into tokens, collapses runs of 3+ repeated letters to 2 (e.g. `claaaim` → `claaim` → `claim`), then applies one documented variant map: `hai/hy/ha/ae/ai → hai`; `hoa/hua/hoya → hua`; `kr/kro/karo/karoa/karen/karein/krein/kren → kar`; `pr/par/per → par`; `mubarak/mubarik/mbarak → mubarak`; `lottery/lotri/lotary → lottery`; `inam/inaam/anam → inam`; `nikal/nikli/nikla → nikla`; `mila/mili/mil → mila`; `jeeta/jita/jeeti → jeeta`; `claim/clam/claaim → claim`; `lakh/lac/lack → lakh`; `crore/karor → crore`; `rs/rupay/rupees/rupaye → rs`; `abhi/abi/abhee → abhi`.
+- Roman/English lure keywords of 6+ letters also allow Levenshtein edit distance ≤ 1 (e.g. `acount blocked` matches `account blocked`); shorter keywords require exact matches. The original text is kept for display and evidence quotes the exact original matched words.
+- `PK-005` (+25) fires when message prose contains (a) a win/money-received claim (`mubarak`, `lottery`, `inam`, `jeeta`, `nikla`, `mila`, `won`, `winner`, `prize`), (b) an amount (4+ digits, comma-grouped amount, `lakh`, `crore`, `hazar`, `rs`, `rupees`, `$`), and (c) a call-to-action (`claim`, `click`, `link`, `lnk`, `abhi`, `turant`, `verify`, `apply`, `bhejein`, `send`). Evidence lists the exact matched words and amount. `PK-005` alone caps the verdict at SUSPICIOUS; with a real URL or a CNIC/OTP/PIN/card request, `PK-002` + `PK-005` + `COR-001` reaches DANGEROUS. A bare `link`/`lnk` word without a real URL counts as a link request for `PK-002`.
 
 ### Install as an app (PWA)
 
@@ -96,6 +104,7 @@ This is a heuristic checker, not a guarantee. It combines verifiable live signal
 | `PK-002` | Lure/urgency language with a link or sensitive request (CNIC/OTP/PIN/card); OTP/PIN request alone also scores | +30 (lure + link/request); +25 (OTP/PIN request only) |
 | `PK-003` | Link shortener or raw-IP link inside a `MESSAGE`/`LOG` that already matched `PK-002` | +15 |
 | `PK-004` | Local scam keyword in `MESSAGE`/`LOG` prose with a link/domain/IP, sensitive request or payment request | +20 |
+| `PK-005` | Prize or money claim (`mubarak`, `lottery`, `inam`, `jeeta`, `nikla`, `mila`, `won`, `winner`, `prize`) + amount (4+ digits, `lakh`/`crore`/`hazar`/`rs`/`rupees`/`$`) + call-to-action; alone capped at SUSPICIOUS | +25 |
 | `DOM-001` | Punycode (`xn--`) label in a hostname | +15 |
 | `DOM-002` | Unbroken host label token ≥ 12 characters with Shannon entropy ≥ 3.8 (best per host) | +15 |
 | `DOM-003` | Subdomain depth ≥ 4 labels | +10 |
@@ -125,7 +134,7 @@ npx tsc --noEmit     # type check
 npx vitest run       # unit/component tests
 npm run build        # production build in dist/ (includes service worker generation)
 node scripts/check-pwa.mjs  # manifest, icons, CSP and service-worker checks
-npx vite-node scripts/fixture-audit.ts  # 28 fixture + baseline checks
+npx vite-node scripts/fixture-audit.ts  # 31 fixture + baseline checks
 npm run deploy       # build + wrangler pages deploy dist --project-name mhzaly-phish --branch main
 ```
 
@@ -137,6 +146,7 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 - **Tier 2 (done)** — exact mobile UI, share card + Web Share API, language toggle (Roman Urdu / Urdu / English with RTL), local history, copy, About, error boundary, RDAP proxy, strict headers.
 - **Tier 3 (done)** — RDAP domain-age rule (`DOM-005`), evidence graph (4 columns, no overlaps, click path highlight, zoom/pan), "Show me a trap" simulated demo, Markdown report with defanged indicators and provenance tag on every line, new `mhzaly-phish.pages.dev` deployment.
 - **Upgrades 1–5 (done)** — Urdu-script `PK-002`, `PK-004` local scam patterns, Report banayein, PWA/offline service worker + manifest, clipboard paste/empty strip/focus + reveal/Forward to family/360 px keyboard + AA contrast.
+- **Step A (done)** — free-spelled Roman Urdu normalization + fuzzy lure keyword matching, `PK-005` prize/money claim rule (+25), `link`/`lnk` link-request semantics, zero-point SAFE no-link hint.
 
 ## Final verification (2026-12-18, re-verified for cleanup)
 
@@ -145,16 +155,16 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 ### Commands & results
 
 - `npx tsc --noEmit` — clean (exit 0).
-- `npx vitest run` — **172 tests across 17 files, all passing** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `rdap`, `tier2`, `tier3`, `ui`, `errorBoundary`, `evidenceGraph`, `upgrade1`–`upgrade5`).
-- `npm run build` — initial JS **87.21 kB gzip** (app **41.95 kB gzip** + React **45.26 kB gzip**, budget ≤ 250 kB); lazy chunks EvidencePanel **7.01 kB gzip**, ShareModal **5.43 kB gzip**; CSS **6.82 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2.7 kB** (`mhzaly-shell-c1335b219294`, 13 precache URLs).
+- `npx vitest run` — **187 tests across 18 files, all passing** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `rdap`, `tier2`, `tier3`, `ui`, `errorBoundary`, `evidenceGraph`, `upgrade1`–`upgrade6`).
+- `npm run build` — initial JS **88.87 kB gzip** (app **43.61 kB gzip** + React **45.26 kB gzip**, budget ≤ 250 kB); lazy chunks EvidencePanel **7.01 kB gzip**, ShareModal **5.43 kB gzip**; CSS **6.82 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2.7 kB** (`mhzaly-shell-23f2fa116b9d`, 13 precache URLs).
 - `node scripts/check-pwa.mjs` — **8 PASS, 0 FAIL** (manifest fields, icon pixel sizes, index links, CSP `worker-src 'self'; manifest-src 'self'`, built precache/version, SW offline-safety/update behavior).
-- `npx vite-node scripts/fixture-audit.ts` — **28 checks, 28 PASS, 0 FAIL** (table below).
-- `wrangler pages deploy dist --project-name mhzaly-phish --branch main` — deployed to **https://mhzaly-phish.pages.dev** (deployment `fcb5eea6.mhzaly-phish.pages.dev`; assets `index-CesUUUZr.js`, `react-cxkclgJA.js`, `style-B1IJ2DCR.css`; live `/sw.js` cache `mhzaly-shell-c1335b219294`; manifest + 192 PNG served).
+- `npx vite-node scripts/fixture-audit.ts` — **31 checks, 31 PASS, 0 FAIL** (table below).
+- `wrangler pages deploy dist --project-name mhzaly-phish --branch main` — deployed to **https://mhzaly-phish.pages.dev** (deployment `9abfcde4.mhzaly-phish.pages.dev`; assets `index-IPCD4H76.js`, `react-cxkclgJA.js`, `style-B1IJ2DCR.css`; live `/sw.js` cache `mhzaly-shell-23f2fa116b9d`; manifest + 192 PNG served).
 - Live headers (curl): HTTP 200; CSP `default-src 'self'; connect-src 'self' https://cloudflare-dns.com https://dns.google; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'`; `x-content-type-options: nosniff`; `referrer-policy: no-referrer`; `/api/rdap?domain=google.com` → HTTP 200 `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`.
 - Live headless-Chrome CDP audit at 360×640 (https://mhzaly-phish.pages.dev): `scrollWidth = 360` (no horizontal overflow), header **56 px**, textarea **140 px**, submit **52 px**, paste button **44 px**, value strip exact text with no overflow; clipboard paste succeeds and denial notice appears; after check focus is on the `.verdict-reveal` card (`tabindex="-1"`), `scrollY = 582`, `animationName = verdict-reveal` / `0.2s`; reduced motion gives `animationName = none` / `0s`; 360×400 keyboard-sized viewport still has no horizontal overflow; contrast sweep of 60 visible text nodes **0 failures**, placeholder **6.46:1**; `Forward to family` copies defanged Roman Urdu text ending `Khud check karein: https://mhzaly-phish.pages.dev`; console/exceptions/network failures empty.
 - Live offline CDP audit: service worker active with scope `/`, cache `mhzaly-shell-c1335b219294` holds 13 shell entries; offline reload boots the app; local rules still return `DANGEROUS 70/100` with DNS-ERR and `Check unavailable` for DNS + RDAP; console/CSP errors empty.
 
-### Fixture self-audit (28 checks, 28 PASS, 0 FAIL)
+### Fixture self-audit (31 checks, 31 PASS, 0 FAIL)
 
 | Fixture / check | Expected | Actual | Result |
 | --- | --- | --- | --- |
@@ -174,6 +184,9 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 | safe-mcbride | SAFE 0 [] | SAFE 0 [] | **PASS** |
 | trap-subdomain-trick | DANGEROUS 50 [PK-001 DNS-001 COR-001] | DANGEROUS 50 [PK-001 DNS-001 COR-001] | **PASS** |
 | safe-legit-message | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| free-spell-prize-claim | SUSPICIOUS 25 [PK-005] | SUSPICIOUS 25 [PK-005] | **PASS** |
+| free-spell-prize-link | DANGEROUS 65 [PK-002 PK-005 COR-001] | DANGEROUS 65 [PK-002 PK-005 COR-001] | **PASS** |
+| prize-claim-with-link | DANGEROUS 75 [PK-002 PK-005 DNS-001 COR-001] | DANGEROUS 75 [PK-002 PK-005 DNS-001 COR-001] | **PASS** |
 | baseline:google.com | SAFE 0 | SAFE 0 | **PASS** |
 | baseline:cloudflare.com | SAFE 0 | SAFE 0 | **PASS** |
 | baseline:wikipedia.org | SAFE 0 | SAFE 0 | **PASS** |
@@ -196,6 +209,7 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 | Upgrade 3 | "Report banayein" only on SUSPICIOUS/DANGEROUS; defanged complaint; no authority contact details; `aria-live` Copied | `upgrade3.test.tsx` (3 tests) | **PASS** |
 | Upgrade 4 | Manifest/icons/CSP, versioned SW precache, API bypass, network-first navigation, update toast, offline DNS/RDAP honesty | `check-pwa.mjs` 8/8, `upgrade4.test.tsx` (3 tests), live offline CDP | **PASS** |
 | Upgrade 5 | Clipboard paste + denial, value strip, scroll/focus, 200 ms reveal + reduced motion, Forward to family, 360 px keyboard layout, AA contrast | `upgrade5.test.tsx` (8 tests), live CDP 360/400 checks | **PASS** |
+| Step A | Free-spelled Roman normalization, fuzzy lure match, `PK-005` (+25), `link`/`lnk` request semantics, SAFE no-link hint | `upgrade6.test.ts` (12 tests), fixtures `free-spell-prize-claim`, `free-spell-prize-link`, `prize-claim-with-link` | **PASS** |
 | Tiers 1–3 | Exact UI/copy, 8 KB cap, scoring/verdict bands, share card 1080×1350, evidence graph, Markdown report, simulated demo | `ui`, `tier2`, `tier3`, `evidenceGraph`, `rules`, `analyze`, `fixtures`, `edge` tests | **PASS** |
 | Deploy | Live site HTTP 200, headers/assets, PWA assets | curl + CDP live checks | **PASS** |
 
@@ -211,6 +225,7 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 - [x] Markdown report: defanged indicators/evidence, provenance tag on every non-empty line.
 - [x] PWA manifest, 192/512 icons, service worker cache/versioning, offline honesty, update toast, strict CSP with `worker-src 'self'`, `manifest-src 'self'`.
 - [x] Clipboard paste, empty-state strip, verdict focus/scroll, 200 ms reveal with reduced motion, Forward to family text, 360 px keyboard layout, AA contrast audit.
+- [x] Free-spelled Roman Urdu normalization, `PK-005` prize/money claim (+25, capped at SUSPICIOUS alone), `link`/`lnk` request semantics, SAFE no-link hint.
 - [x] Live production verified at https://mhzaly-phish.pages.dev.
 - [x] README updated with live URL, PWA install steps, current test count, real bundle sizes and rule point values.
 - [ ] Automated Lighthouse scores (not run — see limitations below).
