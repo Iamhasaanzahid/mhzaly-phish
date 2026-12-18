@@ -1,0 +1,616 @@
+import { BRANDS, OFFICIAL_DOMAINS, SUSPICIOUS_TLDS } from './brands';
+import type { ExtractedUrl } from './types';
+import {
+  getPublicSuffix,
+  getRegistrableDomain,
+  getSubdomainLabels,
+  hostLabels,
+  isPkFamily,
+  normalizeHost,
+} from './text';
+
+/** Classic Levenshtein edit distance (insert, delete, substitute = 1 each). */
+export function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = new Array<number>(b.length + 1);
+    current[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      current[j] = Math.min(
+        (previous[j] ?? 0) + 1,
+        (current[j - 1] ?? 0) + 1,
+        (previous[j - 1] ?? 0) + cost,
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length] ?? 0;
+}
+
+/** Shannon entropy in bits per character. */
+export function shannonEntropy(value: string): number {
+  if (!value.length) return 0;
+  const counts = new Map<string, number>();
+  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  let entropy = 0;
+  for (const count of counts.values()) {
+    const p = count / value.length;
+    entropy -= p * Math.log2(p);
+  }
+  return entropy;
+}
+
+export type BrandWhere = 'domain' | 'subdomain' | 'path';
+
+export interface BrandHit {
+  domain: string;
+  brand: string;
+  officialDomain: string;
+  /** The token that resembled the brand, e.g. "jazzcash" or "jazzcsh". */
+  token: string;
+  where: BrandWhere;
+  distance: number;
+  /** Exact source text quoted in evidence: domain token or full URL when in path. */
+  sourceRaw: string;
+}
+
+interface TokenCandidate {
+  token: string;
+  where: BrandWhere;
+}
+
+function splitTokens(label: string): string[] {
+  return label
+    .toLowerCase()
+    .split(/[-_]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function safeDecodePath(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
+/**
+ * PK-001 lookalike detection for one domain.
+ *
+ * Rules:
+ * 1. Official domains (and their subdomains) are never flagged.
+ * 2. Any domain/subdomain label token is compared with every brand: exact
+ *    match or Levenshtein distance <= 2 counts as a lookalike.
+ * 3. A brand name (or <=2 edit lookalike) in a URL path token also counts.
+ *
+ * `sourceRaw` is the exact token as it appeared (host, or full URL if the hit
+ * is in the path) and is used verbatim in evidence.
+ */
+export function detectBrandLookalike(
+  domain: string,
+  domainRaw: string,
+  urls: ExtractedUrl[] = [],
+): BrandHit | null {
+  const host = normalizeHost(domain);
+  if (!host) return null;
+  const registrable = getRegistrableDomain(host);
+  // Never flag an official domain of any brand in the array (subdomains included).
+  if (OFFICIAL_DOMAINS.has(registrable)) return null;
+
+  const candidates: TokenCandidate[] = [];
+  for (const label of getSubdomainLabels(host)) {
+    for (const token of splitTokens(label)) candidates.push({ token, where: 'subdomain' });
+  }
+  const suffixLabels = getPublicSuffix(host).split('.').length;
+  const regLabels = hostLabels(registrable).slice(0, hostLabels(registrable).length - suffixLabels);
+  for (const label of regLabels) {
+    for (const token of splitTokens(label)) candidates.push({ token, where: 'domain' });
+  }
+
+  const ranked: (BrandHit & { rank: number })[] = [];
+  const consider = (
+    token: string,
+    where: BrandWhere,
+    sourceRaw: string,
+    brandIndex: number,
+  ): void => {
+    if (token.length < 3) return;
+    for (let b = 0; b < BRANDS.length; b += 1) {
+      const brand = BRANDS[b];
+      if (!brand) continue;
+      const distance = levenshtein(token, brand.name);
+      // For 3-4 letter brands, distance 2 matches too many ordinary words
+      // (e.g. "bit" vs "bisp"). Keep the <=2 rule for longer brands, and
+      // allow only a single edit for very short ones.
+      const maxDistance = brand.name.length <= 4 ? 1 : 2;
+      if (distance > maxDistance) continue;
+      const whereRank = where === 'domain' ? 0 : where === 'subdomain' ? 1 : 2;
+      ranked.push({
+        domain: host,
+        brand: brand.name,
+        officialDomain: brand.officialDomains[0] ?? '',
+        token,
+        where,
+        distance,
+        sourceRaw,
+        rank: whereRank * 100 + distance * 10 + b,
+      });
+      void brandIndex;
+    }
+  };
+
+  candidates.forEach((candidate, index) => {
+    consider(candidate.token, candidate.where, domainRaw || host, index);
+  });
+
+  // Path tokens: "evil.com/jazzcash/login" or "evil.com/verify-jazzcash".
+  const seenPaths = new Set<string>();
+  for (const item of urls) {
+    if (normalizeHost(item.host) !== host) continue;
+    if (seenPaths.has(item.raw)) continue;
+    seenPaths.add(item.raw);
+    const decoded = safeDecodePath(item.url.pathname);
+    for (const rawSegment of decoded.split('/')) {
+      for (const token of splitTokens(rawSegment)) {
+        // Only flag path tokens when the path itself is part of the pasted text.
+        consider(token, 'path', item.raw, 0);
+      }
+    }
+  }
+
+  if (ranked.length === 0) return null;
+  ranked.sort((a, b) => a.rank - b.rank || a.brand.localeCompare(b.brand));
+  const best = ranked[0];
+  if (!best) return null;
+  const { rank: _rank, ...hit } = best;
+  void _rank;
+  return hit;
+}
+
+// ---------------------------------------------------------------------------
+// PK-002: lure / urgency language
+// ---------------------------------------------------------------------------
+
+/**
+ * Lure / urgency phrases in Roman Urdu, English and Urdu script. Kept as an
+ * explicit documented list (not an LLM) so every match is explainable.
+ * Entries are matched case-insensitively with token boundaries.
+ */
+export const LURE_TERMS: readonly string[] = [
+  // Roman Urdu
+  'account band',
+  'account block',
+  'account blocked',
+  'account suspended',
+  'sim block',
+  'sim blocked',
+  'sim band',
+  'band hone wala',
+  'band ho jayega',
+  'band kar diya',
+  'block hone wala',
+  'suspend kar diya',
+  'cnic verify',
+  'tasdeeq',
+  'turant',
+  'foran',
+  'fauran',
+  'jaldi',
+  'abhi',
+  'inam',
+  'inami',
+  'lottery',
+  'jeeto',
+  'jeet gaye',
+  'jeet liya',
+  'mubarak ho',
+  'bisp',
+  'ehsaas',
+  'last warning',
+  'akhri warning',
+  'aakhri warning',
+  'warna account',
+  'warna sim',
+  // English
+  'account suspended',
+  'account blocked',
+  'sim blocked',
+  'verify now',
+  'verify your account',
+  'verify your cnic',
+  'verify account',
+  'click here',
+  'click karen',
+  'click karein',
+  'suspended',
+  'blocked',
+  'urgent',
+  'immediately',
+  'last warning',
+  'final notice',
+  'final warning',
+  'act now',
+  'limited time',
+  'expires today',
+  'expiring today',
+  'claim now',
+  'claim your',
+  'free gift',
+  'you won',
+  'you have won',
+  'winner',
+  'prize',
+  'lottery',
+  'refund',
+  'tax refund',
+  'fbr refund',
+  'kyc',
+  'kyc update',
+  'reactivate',
+  'deactivate',
+  // Urdu script
+  'اکاؤنٹ بند',
+  'اکاؤنٹ بلاک',
+  'سم بلاک',
+  'سم بند',
+  'بند ہو',
+  'بلاک ہو',
+  'معطل',
+  'شناختی کارڈ کی تصدیق',
+  'تصدیق کریں',
+  'فوری',
+  'انعام',
+  'انعامی',
+  'لاٹری',
+  'جیت گئے',
+  'جیت لیں',
+  'مبارک ہو',
+  'کلک کریں',
+  'لنک پر کلک',
+  'آخری وارننگ',
+  'آخری انتباہ',
+  'رقم واپس',
+  'واپس حاصل کریں',
+  'بے حد ضروری',
+];
+
+export interface TextMatch {
+  /** Normalised term from the documented list. */
+  term: string;
+  /** Exact matched text from the input. */
+  raw: string;
+  start: number;
+  end: number;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function termPattern(term: string): string {
+  return escapeRegExp(term).replace(/\s+/g, '[\\s\\u00A0]+');
+}
+
+function isLatinTerm(term: string): boolean {
+  return /^[\x20-\x7E]+$/.test(term);
+}
+
+const LURE_PATTERNS: { term: string; regex: RegExp }[] = LURE_TERMS.map((term) => {
+  const body = termPattern(term);
+  const boundary = isLatinTerm(term)
+    ? `(?<![a-z0-9])${body}(?![a-z0-9])`
+    : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`;
+  return { term, regex: new RegExp(boundary, 'giu') };
+});
+
+/** Find lure/urgency phrases. Overlapping shorter matches are dropped. */
+export function detectLureLanguage(text: string): TextMatch[] {
+  const found: TextMatch[] = [];
+  for (const { term, regex } of LURE_PATTERNS) {
+    regex.lastIndex = 0;
+    for (const match of text.matchAll(regex)) {
+      if (match.index === undefined) continue;
+      found.push({ term, raw: match[0], start: match.index, end: match.index + match[0].length });
+    }
+  }
+  // Prefer earliest, then longest match; drop overlaps so evidence stays readable.
+  found.sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
+  const chosen: TextMatch[] = [];
+  for (const match of found) {
+    if (chosen.some((other) => match.start < other.end && match.end > other.start)) continue;
+    chosen.push(match);
+  }
+  return chosen;
+}
+
+// ---------------------------------------------------------------------------
+// PK-002: requests for OTP / PIN / CNIC / card number
+// ---------------------------------------------------------------------------
+
+export type SensitiveKind = 'otp' | 'pin' | 'cnic' | 'card';
+
+export interface SensitiveRequest {
+  kind: SensitiveKind;
+  /** Exact input substring showing the request, e.g. "CNIC verify" or "share your OTP". */
+  snippet: string;
+  start: number;
+  end: number;
+  matched: string;
+}
+
+interface ObjectPattern {
+  kind: SensitiveKind;
+  regex: RegExp;
+}
+
+const SENSITIVE_OBJECTS: ObjectPattern[] = [
+  {
+    kind: 'otp',
+    regex:
+      /(?<![a-z0-9])(?:otp|o\.t\.p\.?|one[\s-]?time[\s-]?(?:password|code|pin))(?![a-z0-9])|(?<![\p{L}\p{N}])او\s*ٹی\s*پی(?![\p{L}\p{N}])/giu,
+  },
+  {
+    kind: 'pin',
+    regex:
+      /(?<![a-z0-9])(?:pin(?:\s*(?:code|number))?|atm\s*pin)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:پن\s*کوڈ|پن|اے\s*ٹی\s*ایم\s*پن)(?![\p{L}\p{N}])/giu,
+  },
+  {
+    kind: 'cnic',
+    regex:
+      /(?<![a-z0-9])(?:cnic(?:\s*(?:number|no\.?))?|shanakhti\s+card|shahkhti\s+card|qomi\s+shanakhti\s+card|identity\s+card|id\s+card(?:\s+number)?)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:شناختی\s*کارڈ|شناختی\s*کارڈ\s*نمبر|قومی\s*شناختی\s*کارڈ|شناختی)(?![\p{L}\p{N}])/giu,
+  },
+  {
+    kind: 'card',
+    regex:
+      /(?<![a-z0-9])(?:card\s*(?:number|no\.?|ka\s+number)|(?:atm|debit|credit|bank)\s+card(?:\s*(?:number|no\.?))?|bank\s+card\s+number)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:بینک\s*کارڈ\s*نمبر|کارڈ\s*نمبر|بینک\s*کارڈ|ای\s*ٹی\s*ایم\s*کارڈ|ڈیبٹ\s*کارڈ|کریڈٹ\s*کارڈ)(?![\p{L}\p{N}])/giu,
+  },
+];
+
+// Combined verb pattern accepts either script (used inside a broader gap scan).
+const REQUEST_VERBS_ANY =
+  /(?<![a-z0-9])(?:share|send|bhej[a-z]*|bta[a-z]*|bata[a-z]*|bataye[a-z]*|provide|enter|daal[a-z]*|likh[a-z]*|type|forward|reply|confirm|verify|tasdeeq|update|de\s+do|de\s+dein|dein|den|dijiye|whatsapp|paste|submit)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:بھیجیں|بھیج\s*دیں|بھیج\s*دو|شیئر\s*کریں|شیئر|بتائیں|بتا\s*دیں|فراہم\s*کریں|درج\s*کریں|لکھیں|لکھ\s*دیں|تصدیق\s*کریں|اپ\s*ڈیٹ\s*کریں|ڈال\s*دیں|ڈال\s*دیجیے|دیں|دیجیے|بھیج\s*دیجیے|شیئر\s*کر\s*دیں)(?![\p{L}\p{N}])/giu;
+
+const OBJECT_TO_VERB_FILLER = new Set([
+  'code', 'codes', 'number', 'numbers', 'no', 'ko', 'ka', 'ki', 'ke', 'kay', 'sath', 'saath',
+  'mujhe', 'humein', 'hamein', 'please', 'bhi', 'jaldi', 'turant', 'foran', 'fauran', 'abhi',
+  'is', 'ye', 'yeh', 'apna', 'apni', 'aapka', 'aapki', 'details', 'detail', 'kripya', 'kindly',
+  'or', 'aur', 'ya', 'verification', 'code', 'number', 'atm', 'debit', 'credit', 'bank', 'wallet',
+]);
+
+const VERB_TO_OBJECT_FILLER = new Set([
+  'me', 'mujhe', 'humein', 'hamein', 'your', 'aapka', 'aapki', 'apna', 'apni', 'apne', 'the',
+  'a', 'an', 'is', 'ye', 'yeh', 'that', 'this', 'please', 'kindly', 'ka', 'ki', 'ke', 'sath',
+  'saath', 'and', 'or', 'ya', 'aur', 'jaldi', 'turant', 'foran', 'fauran', 'abhi', 'bhi', 'ko',
+]);
+
+/** Only short, harmless filler words may sit between request verb and object. */
+function gapIsFiller(gap: string, allowed: Set<string>): boolean {
+  const trimmed = gap.trim();
+  if (!trimmed) return true;
+  if (/[.!?\n]/.test(trimmed)) return false;
+  const tokens = trimmed.toLowerCase().split(/[\s,:-]+/).filter(Boolean);
+  if (tokens.length > 4) return false;
+  return tokens.every((token) => allowed.has(token) || /^\d{4,8}$/.test(token));
+}
+
+const NEGATION_WORDS = /^(?:never|not|no|don'?t|dont|doesn'?t|cannot|can'?t|won'?t|mat|na|nahi|nahin|nai|kabhi|bilkul|ہرگز|نہ|مت|نہیں)$/i;
+const NEGATION_TAIL = /\b(?:never|not|no|don'?t|dont|doesn'?t|cannot|can'?t|won'?t|mat|na|nahi|nahin|nai|kabhi|bilkul)\b(?:\s+[a-z']+){0,4}\s*$/i;
+
+/**
+ * Was the request verb negated? E.g. "never share your OTP", "do not share
+ * OTP", "OTP share na karein", "OTP mat bhejein". We only look inside the
+ * current clause (after the last punctuation mark) so an earlier "do not"
+ * does not hide a later request.
+ */
+function isNegatedRequest(text: string, verbStart: number, verbEnd: number): boolean {
+  const beforeRaw = text.slice(Math.max(0, verbStart - 48), verbStart);
+  const clauseStart = Math.max(
+    beforeRaw.lastIndexOf('.'), beforeRaw.lastIndexOf(','), beforeRaw.lastIndexOf(';'),
+    beforeRaw.lastIndexOf('!'), beforeRaw.lastIndexOf('?'), beforeRaw.lastIndexOf('\n'),
+    beforeRaw.lastIndexOf('۔'),
+  );
+  const before = beforeRaw.slice(clauseStart + 1).trim().toLowerCase();
+  if (before) {
+    // Urdu "نہ شیئر کریں": negated when نہ/مت directly precedes the verb.
+    if (/(?:^|\s)(?:نہ|مت|نہیں)\s*$/.test(before)) return true;
+    if (NEGATION_TAIL.test(before)) return true;
+    const words = before.split(/\s+/).filter(Boolean);
+    const last = words[words.length - 1];
+    if (last && NEGATION_WORDS.test(last)) return true;
+  }
+  const after = text.slice(verbEnd, verbEnd + 24).toLowerCase();
+  return /^\s*(?:na|mat|nahi|nahin|nai|نہ|مت|نہیں)(?![\p{L}\p{N}])/u.test(after);
+}
+
+interface RawRequest extends SensitiveRequest {
+  verbStart: number;
+  verbEnd: number;
+}
+
+/**
+ * Find requests for OTP, PIN, CNIC or card number. A request needs a request
+ * verb within a short filler-only window of a sensitive object, in either
+ * order, and the verb must not be negated (so "never share your OTP" is clean).
+ */
+export function detectSensitiveRequests(text: string): SensitiveRequest[] {
+  const objects: { kind: SensitiveKind; start: number; end: number }[] = [];
+  for (const { kind, regex } of SENSITIVE_OBJECTS) {
+    regex.lastIndex = 0;
+    for (const match of text.matchAll(regex)) {
+      if (match.index === undefined) continue;
+      objects.push({ kind, start: match.index, end: match.index + match[0].length });
+    }
+  }
+  objects.sort((a, b) => a.start - b.start || b.end - a.end);
+
+  const requests: RawRequest[] = [];
+
+  // Object -> verb: "CNIC verify karein", "OTP bhejein", "card number share karein".
+  for (const object of objects) {
+    const windowEnd = Math.min(text.length, object.end + 36);
+    const tail = text.slice(object.end, windowEnd);
+    REQUEST_VERBS_ANY.lastIndex = 0;
+    const verbMatch = REQUEST_VERBS_ANY.exec(tail);
+    if (!verbMatch || verbMatch.index === undefined) continue;
+    const gap = tail.slice(0, verbMatch.index);
+    if (!gapIsFiller(gap, OBJECT_TO_VERB_FILLER)) continue;
+    const verbStart = object.end + verbMatch.index;
+    const verbEnd = verbStart + verbMatch[0].length;
+    if (isNegatedRequest(text, verbStart, verbEnd)) continue;
+    requests.push({
+      kind: object.kind,
+      start: object.start,
+      end: verbEnd,
+      snippet: text.slice(object.start, verbEnd).trim(),
+      verbStart,
+      verbEnd,
+      matched: text.slice(object.start, verbEnd).trim(),
+    });
+  }
+
+  // Verb -> object: "share your OTP", "send me the OTP", "verify your CNIC".
+  REQUEST_VERBS_ANY.lastIndex = 0;
+  for (const verb of text.matchAll(REQUEST_VERBS_ANY)) {
+    if (verb.index === undefined) continue;
+    const verbStart = verb.index;
+    const verbEnd = verbStart + verb[0].length;
+    if (isNegatedRequest(text, verbStart, verbEnd)) continue;
+    // Only consider objects that start after this verb and within 40 chars.
+    for (const object of objects) {
+      if (object.start < verbEnd) continue;
+      const gap = text.slice(verbEnd, object.start);
+      if (gap.length > 40) break;
+      if (!gapIsFiller(gap, VERB_TO_OBJECT_FILLER)) continue;
+      requests.push({
+        kind: object.kind,
+        start: verbStart,
+        end: object.end,
+        snippet: text.slice(verbStart, object.end).trim(),
+        verbStart,
+        verbEnd,
+        matched: text.slice(verbStart, object.end).trim(),
+      });
+      break;
+    }
+  }
+
+  // Deduplicate overlapping matches of the same kind, preferring the longer snippet.
+  requests.sort((a, b) => a.start - b.start || b.end - a.end);
+  const chosen: RawRequest[] = [];
+  for (const request of requests) {
+    const duplicate = chosen.some(
+      (other) =>
+        other.kind === request.kind && request.start < other.end && request.end > other.start,
+    );
+    if (!duplicate) chosen.push(request);
+  }
+  return chosen.map(({ verbStart: _s, verbEnd: _e, ...rest }) => {
+    void _s;
+    void _e;
+    return rest;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Domain rules: DOM-001..DOM-004 (DOM-005 is created from live RDAP in analyze)
+// ---------------------------------------------------------------------------
+
+export interface DomainSignal {
+  ruleId: 'DOM-001' | 'DOM-002' | 'DOM-003' | 'DOM-004';
+  /** Points defined by the spec. */
+  points: number;
+  /** Exact evidence text. */
+  evidence: string;
+  /** Values used for localised reasons. */
+  host: string;
+  label?: string;
+  entropy?: number;
+  length?: number;
+  depth?: number;
+  subdomain?: string;
+  tld?: string;
+}
+
+/**
+ * DOM-001 punycode (+20), DOM-002 high entropy (+15), DOM-003 deep subdomain
+ * (+8), DOM-004 suspicious TLD (+10). .pk family is never flagged by DOM-004.
+ */
+export function detectDomainSignals(domain: string): DomainSignal[] {
+  const host = normalizeHost(domain);
+  if (!host) return [];
+  const signals: DomainSignal[] = [];
+  const labels = hostLabels(host);
+
+  // DOM-001: any xn-- label.
+  const punyLabel = labels.find((label) => label.startsWith('xn--'));
+  if (punyLabel) {
+    signals.push({
+      ruleId: 'DOM-001',
+      points: 20,
+      evidence: `Host "${host}" contains punycode label "${punyLabel}" (xn-- prefix).`,
+      host,
+      label: punyLabel,
+    });
+  }
+
+  // DOM-002: Shannon entropy >= 3.8 and length >= 12. One finding per host (highest entropy).
+  let entropyCandidate: { label: string; entropy: number } | null = null;
+  for (const label of labels) {
+    if (label.length < 12) continue;
+    const entropy = shannonEntropy(label);
+    if (entropy >= 3.8 && (!entropyCandidate || entropy > entropyCandidate.entropy)) {
+      entropyCandidate = { label, entropy };
+    }
+  }
+  if (entropyCandidate) {
+    const rounded = Math.round(entropyCandidate.entropy * 100) / 100;
+    signals.push({
+      ruleId: 'DOM-002',
+      points: 15,
+      evidence: `Host "${host}" has high-entropy label "${entropyCandidate.label}" (Shannon entropy ${rounded.toFixed(2)}, length ${entropyCandidate.label.length}).`,
+      host,
+      label: entropyCandidate.label,
+      entropy: rounded,
+      length: entropyCandidate.label.length,
+    });
+  }
+
+  // DOM-003: subdomain depth >= 4.
+  const subs = getSubdomainLabels(host);
+  if (subs.length >= 4) {
+    signals.push({
+      ruleId: 'DOM-003',
+      points: 8,
+      evidence: `Host "${host}" has subdomain depth ${subs.length} (threshold 4): "${subs.join('.')}".`,
+      host,
+      depth: subs.length,
+      subdomain: subs.join('.'),
+    });
+  }
+
+  // DOM-004: suspicious TLD. The whole .pk family is exempt.
+  const tld = labels[labels.length - 1] ?? '';
+  if (tld && !isPkFamily(host) && SUSPICIOUS_TLDS.has(tld)) {
+    signals.push({
+      ruleId: 'DOM-004',
+      points: 10,
+      evidence: `Host "${host}" uses suspicious TLD ".${tld}" from the documented list.`,
+      host,
+      tld,
+    });
+  }
+
+  return signals;
+}
+
+/** Export for tests and README docs: is this TLD treated as suspicious here? */
+export function isSuspiciousTld(domain: string): boolean {
+  const host = normalizeHost(domain);
+  const tld = hostLabels(host).pop() ?? '';
+  return Boolean(tld) && !isPkFamily(host) && SUSPICIOUS_TLDS.has(tld);
+}
