@@ -1,0 +1,28 @@
+{
+  "name": "MHZALY",
+  "short_name": "MHZALY",
+  "description": "Pakistani phishing checker: paste a suspicious SMS, WhatsApp message, link, domain or log and get a plain-language verdict with reasons and evidence.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#05080F",
+  "theme_color": "#05080F",
+  "lang": "en",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

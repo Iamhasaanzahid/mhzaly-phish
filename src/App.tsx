@@ -11,6 +11,7 @@ import { addHistoryEntry, clearHistory, loadHistory, type HistoryEntry } from '.
 import type { AnalysisResult, Language } from './lib/types';
 import { MAX_INPUT_CHARS, countCharacters } from './lib/text';
 import { SAMPLE_INPUTS, type SampleInput } from './lib/samples';
+import { registerServiceWorker } from './lib/pwa';
 
 export default function App() {
   const [lang, setLang] = useState<Language>(() => loadLanguage());
@@ -21,6 +22,7 @@ export default function App() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [sampleId, setSampleId] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
+  const [updateReady, setUpdateReady] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
   const requestSeq = useRef(0);
 
@@ -40,6 +42,8 @@ export default function App() {
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   }, [view]);
+
+  useEffect(() => registerServiceWorker(() => setUpdateReady(true)), []);
 
   const runCheck = async (
     rawInput: string,
@@ -175,6 +179,25 @@ export default function App() {
       </main>
 
       <Footer lang={lang} ui={ui} />
+
+      {updateReady && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-[528px] items-center justify-between gap-3 rounded-2xl border border-accent/45 bg-card/95 px-3.5 py-3 shadow-[0_18px_50px_-18px_rgba(0,240,255,0.55)] backdrop-blur-md"
+        >
+          <span className={`text-xs font-semibold text-white ${lang === 'urdu' ? 'font-urdu text-sm leading-loose' : ''}`}>
+            {ui.updateAvailable}
+          </span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className={`focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-accent px-3.5 text-xs font-bold text-ink transition-colors hover:bg-[#65f6ff] ${lang === 'urdu' ? 'font-urdu text-sm' : ''}`}
+          >
+            {ui.refresh}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

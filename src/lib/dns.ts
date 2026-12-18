@@ -1,4 +1,5 @@
 import type { DnsAnswer, DnsDomainResult, DnsRecordResult, DohProvider } from './types';
+import { isBrowserOffline, OFFLINE_CHECK_UNAVAILABLE } from './offline';
 
 export const DOH_TIMEOUT_MS = 4000;
 export const MAX_DNS_DOMAINS = 3;
@@ -67,6 +68,9 @@ export async function dohQuery(
   type: DohQueryType,
   options: DohQueryOptions = {},
 ): Promise<DnsRecordResult> {
+  if (isBrowserOffline()) {
+    return { status: 'unavailable', answers: [], error: OFFLINE_CHECK_UNAVAILABLE };
+  }
   const fetcher = options.fetcher ?? fetch;
   const timeoutMs = options.timeoutMs ?? DOH_TIMEOUT_MS;
   const providers = options.providers ?? DOH_PROVIDERS;

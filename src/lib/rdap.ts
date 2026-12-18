@@ -1,4 +1,5 @@
 import type { RdapResult } from './types';
+import { isBrowserOffline, OFFLINE_CHECK_UNAVAILABLE } from './offline';
 
 export const RDAP_TIMEOUT_MS = 4000;
 
@@ -22,6 +23,9 @@ export async function lookupRdap(
   domain: string,
   options: { fetcher?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<RdapResult> {
+  if (isBrowserOffline()) {
+    return { domain, status: 'unavailable', error: OFFLINE_CHECK_UNAVAILABLE };
+  }
   const fetcher = options.fetcher ?? fetch;
   const timeoutMs = options.timeoutMs ?? RDAP_TIMEOUT_MS;
   const controller = new AbortController();

@@ -27,7 +27,9 @@ function dnsStatusLabel(record: DnsRecordResult, ui: UiStrings): string {
     case 'nxdomain':
       return 'NXDOMAIN';
     case 'unavailable':
-      return /timeout|abort/i.test(record.error ?? '') ? ui.dnsTimeout : ui.dnsError;
+      return /timeout|abort/i.test(record.error ?? '')
+        ? ui.dnsTimeout
+        : ui.dnsCheckUnavailable;
     case 'skipped':
       return ui.dnsSkipped;
   }
@@ -266,6 +268,51 @@ function DnsPanel({ result, ui, urdu }: { result: AnalysisResult; ui: UiStrings;
   );
 }
 
+function RdapPanel({ result, ui, urdu }: { result: AnalysisResult; ui: UiStrings; urdu: boolean }) {
+  if (result.rdap.length === 0) return null;
+  return (
+    <div className="space-y-2" dir="ltr">
+      {result.rdap.map((rdap) => {
+        const unavailable = rdap.status === 'unavailable';
+        const status =
+          rdap.status === 'ok' && typeof rdap.ageDays === 'number'
+            ? ui.rdapAgeLabel(rdap.ageDays)
+            : unavailable
+              ? ui.dnsCheckUnavailable
+              : rdap.status === 'skipped'
+                ? ui.rdapSkipped
+                : ui.rdapNotAvailable;
+        return (
+          <div
+            key={rdap.domain}
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-white/[0.07] bg-ink/60 px-3 py-2"
+          >
+            <span className="mono min-w-0 break-all text-[11px] font-semibold text-white">
+              {rdap.domain}
+            </span>
+            <span
+              className={`mono text-[8px] uppercase tracking-[0.1em] ${
+                rdap.status === 'ok'
+                  ? 'text-safe'
+                  : unavailable
+                    ? 'text-suspicious'
+                    : 'text-muted'
+              }`}
+            >
+              {status}
+            </span>
+            {rdap.status !== 'ok' && (rdap.error || unavailable) && (
+              <span className={`mono w-full break-words text-[9px] leading-relaxed text-muted ${urdu ? 'font-urdu text-[10px]' : ''}`}>
+                {rdap.error ?? ui.dnsCheckUnavailable}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function IndicatorChip({ indicator, ui, urdu }: { indicator: Indicator; ui: UiStrings; urdu: boolean }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
@@ -405,6 +452,16 @@ export function EvidencePanel({ result, lang, ui }: EvidencePanelProps) {
             <DnsPanel result={result} ui={ui} urdu={urdu} />
           </div>
         </div>
+        {result.rdap.length > 0 && (
+          <div>
+            <h4 className={`font-mono text-[9px] uppercase tracking-[0.16em] text-muted ${urduClass} ${urdu ? 'text-[11px] tracking-normal' : ''}`}>
+              {ui.rdapHeading}
+            </h4>
+            <div className="mt-2.5">
+              <RdapPanel result={result} ui={ui} urdu={urdu} />
+            </div>
+          </div>
+        )}
         <div>
           <h4 className={`font-mono text-[9px] uppercase tracking-[0.16em] text-muted ${urduClass} ${urdu ? 'text-[11px] tracking-normal' : ''}`}>
             {ui.indicatorsHeading}

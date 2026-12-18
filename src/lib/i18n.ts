@@ -143,6 +143,12 @@ export interface UiStrings {
   dnsCheckUnavailable: string;
   dnsSkipped: string;
   dnsLiveDoh: string;
+  rdapHeading: string;
+  rdapNotAvailable: string;
+  rdapSkipped: string;
+  rdapAgeLabel: (days: number) => string;
+  updateAvailable: string;
+  refresh: string;
   share: string;
   reportButton: string;
   reportCopied: string;
@@ -355,6 +361,12 @@ export const UI: Record<Language, UiStrings> = {
     dnsCheckUnavailable: 'Check unavailable',
     dnsSkipped: 'Skipped',
     dnsLiveDoh: 'Live DoH',
+    rdapHeading: 'RDAP · domain age',
+    rdapNotAvailable: 'Not available',
+    rdapSkipped: 'Skipped',
+    rdapAgeLabel: (days) => `${days} day${days === 1 ? '' : 's'} old`,
+    updateAvailable: 'Naya version available',
+    refresh: 'Refresh',
     share: 'Share',
     reportButton: 'Report banayein',
     reportCopied: 'Copied',
@@ -528,6 +540,12 @@ export const UI: Record<Language, UiStrings> = {
     dnsCheckUnavailable: 'Check unavailable',
     dnsSkipped: 'Skipped',
     dnsLiveDoh: 'Live DoH',
+    rdapHeading: 'RDAP · domain age',
+    rdapNotAvailable: 'Not available',
+    rdapSkipped: 'Skipped',
+    rdapAgeLabel: (days) => `${days} day${days === 1 ? '' : 's'} old`,
+    updateAvailable: 'New version available',
+    refresh: 'Refresh',
     share: 'Share',
     reportButton: 'Make report',
     reportCopied: 'Copied',
@@ -700,6 +718,12 @@ export const UI: Record<Language, UiStrings> = {
     dnsCheckUnavailable: 'چیک دستیاب نہیں',
     dnsSkipped: 'چھوڑ دیا',
     dnsLiveDoh: 'لائیو DoH',
+    rdapHeading: 'RDAP · ڈومین کی عمر',
+    rdapNotAvailable: 'دستیاب نہیں',
+    rdapSkipped: 'چھوڑ دیا',
+    rdapAgeLabel: (days) => `${days} دن پرانا`,
+    updateAvailable: 'نیا ورژن دستیاب ہے',
+    refresh: 'ریفریش کریں',
     share: 'شیئر کریں',
     reportButton: 'رپورٹ بنائیں',
     reportCopied: 'کاپی ہو گیا',
