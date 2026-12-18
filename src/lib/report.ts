@@ -1,3 +1,4 @@
+import { sanitizeAiOutput } from './ai';
 import { defangIndicator, defangText } from './defang';
 import { getUi, localized } from './i18n';
 import type {
@@ -54,7 +55,11 @@ function dnsRecordSummary(record: DnsRecordResult): string {
  * - Every non-empty line starts its content with an explicit provenance tag:
  *   [LIVE SIGNAL], [RULE MATCH] or [SIMULATED].
  */
-export function buildMarkdownReport(result: AnalysisResult, lang: Language): string {
+export function buildMarkdownReport(
+  result: AnalysisResult,
+  lang: Language,
+  aiExplanation?: string,
+): string {
   const ui = getUi(lang);
   const overall: Provenance = result.provenance;
   const local: Provenance = result.simulated ? 'SIMULATED' : 'RULE MATCH';
@@ -150,6 +155,16 @@ export function buildMarkdownReport(result: AnalysisResult, lang: Language): str
   } else {
     result.indicators.forEach((indicator) => {
       push(local, `${indicator.type}: ${defangIndicator(indicator)}`);
+    });
+  }
+
+  const aiText = sanitizeAiOutput(aiExplanation ?? '');
+  if (aiText) {
+    blank();
+    lines.push('## [AI-GENERATED] AI explanation (not part of verdict or scoring)');
+    push(overall, 'The AI section below is generated text, clearly labelled AI-GENERATED. It is untrusted plain text, excluded from scoring, findings and the rule ledger, and cannot change the verdict.');
+    aiText.split('\n').forEach((line) => {
+      lines.push(`[AI-GENERATED] ${reportSafe(line)}`);
     });
   }
 

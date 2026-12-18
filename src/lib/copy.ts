@@ -94,7 +94,7 @@ export const ADVICE: Record<Verdict, LocalizedText> = {
 };
 
 export const PRIVACY_NOTE =
-  'Your text is analyzed in your browser. Only domain names are sent to public DNS resolvers (and to our RDAP proxy for domain age).';
+  'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only a structured findings summary is sent to Cloudflare AI — never the full message.';
 
 export const PITCH =
   'Pakistanis get fake JazzCash, Easypaisa, bank and NADRA messages every day. Paste it, and MHZALY tells you in 10 seconds if it is a trap, and why.';

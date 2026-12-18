@@ -389,9 +389,10 @@ interface EvidencePanelProps {
   result: AnalysisResult;
   lang: Language;
   ui: UiStrings;
+  aiExplanation?: string | null;
 }
 
-export function EvidencePanel({ result, lang, ui }: EvidencePanelProps) {
+export function EvidencePanel({ result, lang, ui, aiExplanation }: EvidencePanelProps) {
   const liveCount = result.findings.filter((finding) => finding.origin === 'LIVE SIGNAL').length;
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
@@ -421,7 +422,7 @@ export function EvidencePanel({ result, lang, ui }: EvidencePanelProps) {
 
       <div className="mt-3 flex justify-end">
         <CopyButton
-          text={buildMarkdownReport(result, lang)}
+          text={buildMarkdownReport(result, lang, aiExplanation ?? undefined)}
           label={ui.copyReport}
           copiedLabel={ui.copied}
           failedLabel={ui.copyFailed}

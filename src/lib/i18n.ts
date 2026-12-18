@@ -157,6 +157,14 @@ export interface UiStrings {
   reportButton: string;
   reportCopied: string;
   reportCopyFailed: string;
+  aiExplain: string;
+  aiConsent: string;
+  aiConsentEnglish: string;
+  aiConsentConfirm: string;
+  aiGenerating: string;
+  aiPill: string;
+  aiFailure: string;
+  aiNote: string;
   forwardFamily: string;
   forwardCopied: string;
   shareTitle: string;
@@ -302,7 +310,7 @@ export const UI: Record<Language, UiStrings> = {
     samplesLabel: 'Try a sample input',
     sampleBadge: 'Sample',
     privacyNote:
-      'Your text is analyzed in your browser. Only domain names are sent to public DNS resolvers (and to our RDAP proxy for domain age).',
+      'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only a structured findings summary (verdict, score, ruleIds, short titles, matched evidence snippets and defanged indicators) is sent to Cloudflare AI — never the full message.',
     loadingTitle: 'Rules chal rahe hain · live DNS check ho raha hai…',
     loadingSub:
       'Aam taur par 10 second se kam. DNS timeout par hum “check unavailable” dikhate hain, guess nahi karte.',
@@ -384,6 +392,14 @@ export const UI: Record<Language, UiStrings> = {
     reportButton: 'Report banayein',
     reportCopied: 'Copied',
     reportCopyFailed: 'Copy nahi hua',
+    aiExplain: 'AI se samjhayein',
+    aiConsent: 'Is ke liye verdict aur findings Cloudflare AI ko bheje jayenge. Pura message nahi bheja jata.',
+    aiConsentEnglish: 'For this, the verdict and findings will be sent to Cloudflare AI. The full message is not sent.',
+    aiConsentConfirm: 'Haan, samjhayein',
+    aiGenerating: 'AI samjha raha hai…',
+    aiPill: 'AI-GENERATED',
+    aiFailure: 'AI abhi available nahi, baaqi check theek hai',
+    aiNote: 'AI sirf upar diye gaye findings samjhata hai; verdict aur score sirf rules aur live checks se bante hain.',
     forwardFamily: 'Forward to family',
     forwardCopied: 'Forward text copied',
     shareTitle: 'Share this verdict',
@@ -419,7 +435,7 @@ export const UI: Record<Language, UiStrings> = {
       'Live DNS and RDAP results are real, checkable signals. Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody:
-      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
+      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, a structured summary (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) is sent to Cloudflare AI. The full message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
     aboutLimitsTitle: 'Limits',
     aboutLimitsBody:
       'This is a helper, not a guarantee. A SAFE verdict does not prove a message is harmless and DANGEROUS does not prove fraud. Never share an OTP, PIN or CNIC; verify through the bank or company’s official website or helpline.',
@@ -487,7 +503,7 @@ export const UI: Record<Language, UiStrings> = {
     samplesLabel: 'Try a sample input',
     sampleBadge: 'Sample',
     privacyNote:
-      'Your text is analyzed in your browser. Only domain names are sent to public DNS resolvers (and to our RDAP proxy for domain age).',
+      'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only a structured findings summary (verdict, score, ruleIds, short titles, matched evidence snippets and defanged indicators) is sent to Cloudflare AI — never the full message.',
     loadingTitle: 'Rules are running · live DNS check in progress…',
     loadingSub:
       'Usually under 10 seconds. On a DNS timeout we show “check unavailable” and never guess.',
@@ -569,6 +585,14 @@ export const UI: Record<Language, UiStrings> = {
     reportButton: 'Make report',
     reportCopied: 'Copied',
     reportCopyFailed: 'Copy failed',
+    aiExplain: 'AI se samjhayein',
+    aiConsent: 'Is ke liye verdict aur findings Cloudflare AI ko bheje jayenge. Pura message nahi bheja jata.',
+    aiConsentEnglish: 'For this, the verdict and findings will be sent to Cloudflare AI. The full message is not sent.',
+    aiConsentConfirm: 'Yes, explain',
+    aiGenerating: 'AI is explaining…',
+    aiPill: 'AI-GENERATED',
+    aiFailure: 'AI abhi available nahi, baaqi check theek hai',
+    aiNote: 'AI only explains the findings above; the verdict and score come only from deterministic rules and live checks.',
     forwardFamily: 'Forward to family',
     forwardCopied: 'Forward text copied',
     shareTitle: 'Share this verdict',
@@ -604,7 +628,7 @@ export const UI: Record<Language, UiStrings> = {
       'Live DNS and RDAP results are real, checkable signals. Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody:
-      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
+      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, a structured summary (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) is sent to Cloudflare AI. The full message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
     aboutLimitsTitle: 'Limits',
     aboutLimitsBody:
       'This is a helper, not a guarantee. A SAFE verdict does not prove a message is harmless and DANGEROUS does not prove fraud. Never share an OTP, PIN or CNIC; verify through the bank or company’s official website or helpline.',
@@ -671,7 +695,7 @@ export const UI: Record<Language, UiStrings> = {
     samplesLabel: 'نمونہ آزمائیں',
     sampleBadge: 'نمونہ',
     privacyNote:
-      'آپ کا متن آپ کے براؤزر میں جانچا جاتا ہے۔ صرف ڈومین نام عوامی DNS ریزولورز (اور ڈومین کی عمر کے لیے ہمارے RDAP پراکسی) کو بھیجے جاتے ہیں۔',
+      'آپ کا متن آپ کے براؤزر میں تجزیہ ہوتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو بھیجے جاتے ہیں۔ AI بٹن دبانے پر صرف verdict، score، ruleIds، مختصر titles، matched evidence snippets اور defanged indicators کا خلاصہ Cloudflare AI کو بھیجا جاتا ہے — پورا پیغام کبھی نہیں۔',
     loadingTitle: 'اصول چل رہے ہیں · لائیو DNS چیک ہو رہا ہے…',
     loadingSub:
       'عام طور پر 10 سیکنڈ سے کم۔ DNS ٹائم آؤٹ پر ہم «چیک دستیاب نہیں» دکھاتے ہیں، اندازہ نہیں لگاتے۔',
@@ -753,6 +777,14 @@ export const UI: Record<Language, UiStrings> = {
     reportButton: 'رپورٹ بنائیں',
     reportCopied: 'کاپی ہو گیا',
     reportCopyFailed: 'کاپی نہیں ہوا',
+    aiExplain: 'AI se samjhayein',
+    aiConsent: 'Is ke liye verdict aur findings Cloudflare AI ko bheje jayenge. Pura message nahi bheja jata.',
+    aiConsentEnglish: 'For this, the verdict and findings will be sent to Cloudflare AI. The full message is not sent.',
+    aiConsentConfirm: 'ہاں، سمجھائیں',
+    aiGenerating: 'AI سمجھا رہا ہے…',
+    aiPill: 'AI-GENERATED',
+    aiFailure: 'AI abhi available nahi, baaqi check theek hai',
+    aiNote: 'AI صرف اوپر دیے گئے findings سمجھاتا ہے؛ verdict اور score صرف rules اور live checks سے بنتے ہیں۔',
     forwardFamily: 'گھر والوں کو بھیجیں',
     forwardCopied: 'آگے بھیجنے کا متن کاپی ہو گیا',
     shareTitle: 'یہ فیصلہ شیئر کریں',
@@ -787,7 +819,7 @@ export const UI: Record<Language, UiStrings> = {
       'لائیو DNS اور RDAP نتائج اصلی اور قابلِ جانچ اشارے ہیں۔ زبان کی شناخت، برانڈ کی مماثلت اور ڈومین کی بناوٹ اندازے ہیں: یہ عام پاکستانی فشنگ طریقوں کو پکڑنے کے لیے بنائے گئے ہیں اور غلط مثبت یا غلط منفی نتائج دے سکتے ہیں۔',
     aboutPrivacyTitle: 'رازداری',
     aboutPrivacyBody:
-      'آپ کا متن آپ کے براؤزر میں جانچا جاتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو جاتے ہیں۔ کوئی لاگ اِن، کوئی اینالیٹکس اور سرور پر متن کا کوئی ذخیرہ نہیں۔ ہسٹری اور زبان کی ترجیح اسی براؤزر کے localStorage میں رہتی ہے اور کبھی بھی صاف کی جا سکتی ہے۔',
+      'آپ کا متن آپ کے براؤزر میں تجزیہ ہوتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو جاتے ہیں۔ AI کی سہولت بطور ڈیفالٹ بند ہے: صرف «AI se samjhayein» دبانے پر verdict، score، ruleIds، مختصر titles، زیادہ سے زیادہ 200 حروف کے matched evidence snippets، زیادہ سے زیادہ 8 findings اور defanged indicators کا خلاصہ Cloudflare AI کو بھیجا جاتا ہے۔ پورا پیغام اور ہسٹری کبھی نہیں بھیجے جاتے، اور AI کا جواب score یا verdict تبدیل نہیں کرتا۔ کوئی لاگ اِن، کوئی اینالیٹکس اور سرور پر متن کا کوئی ذخیرہ نہیں۔ ہسٹری اور زبان کی ترجیح اسی براؤزر کے localStorage میں رہتی ہے اور کبھی بھی صاف کی جا سکتی ہے۔',
     aboutLimitsTitle: 'حدود',
     aboutLimitsBody:
       'یہ ایک مددگار ہے، ضمانت نہیں۔ «محفوظ» کا مطلب یہ نہیں کہ پیغام بے ضرر ہے اور «خطرناک» فراڈ کا ثبوت نہیں۔ OTP، PIN یا شناختی کارڈ کبھی شیئر نہ کریں؛ بینک یا کمپنی کی آفیشل ویب سائٹ یا ہیلپ لائن سے تصدیق کریں۔',

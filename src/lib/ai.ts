@@ -282,6 +282,10 @@ export function buildAiExplainPayload(result: AnalysisResult): AiExplainRequest 
 
 function stripUrlsAndPhones(input: string): string {
   let out = input.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ');
+  // Already-defanged / obfuscated hxxp scheme links are defanged, not stripped.
+  out = out.replace(/\bhxxp(s?)(?::\/\/|\[:\]\/\/)([^\s<>"']+)/gi, (_match, s: string, rest: string) => {
+    return `hxxp${s}[:]//${rest.replace(/\./g, '[.]')}`;
+  });
   // Full URLs (http/https/ftp and www.) first.
   out = out.replace(/\b(?:https?|ftp):\/\/[^\s<>"']+/gi, ' ');
   out = out.replace(/\bwww\.[^\s<>"']+/gi, ' ');
@@ -300,7 +304,9 @@ function stripUrlsAndPhones(input: string): string {
   });
   // Defang any remaining link-like strings (scheme fragments or "dot" obfuscation).
   out = out
-    .replace(/\bh(?:tt|xx)p(s?):\/\//gi, 'hxxp$1[:]//')
+    .replace(/\bh(?:tt|xx)p(s?)[:\[]+\/\/([a-z0-9.-]+)/gi, (_match, s: string, host: string) => {
+      return `hxxp${s}[:]//${host.replace(/\./g, '[.]')}`;
+    })
     .replace(/:\/\//g, '[:]//')
     .replace(/\b([a-z0-9-]+)\s*(?:\(dot\)|\[dot\]|\bdot\b)\s*([a-z]{2,24})\b/gi, '$1[.]$2')
     .replace(/</g, '‹')

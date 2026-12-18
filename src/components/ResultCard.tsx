@@ -22,6 +22,9 @@ const LazyEvidencePanel = lazy(() =>
 const LazyShareModal = lazy(() =>
   import('./ShareModal').then((module) => ({ default: module.ShareModal })),
 );
+const LazyAiExplain = lazy(() =>
+  import('./AiExplain').then((module) => ({ default: module.AiExplain })),
+);
 
 interface ResultCardProps {
   result: AnalysisResult;
@@ -35,6 +38,7 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
   const [showEvidence, setShowEvidence] = useState(false);
   const [evidenceOpened, setEvidenceOpened] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
   const [reportState, setReportState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const reportTimer = useRef<number | null>(null);
   const meta = VERDICT_META[result.verdict];
@@ -52,6 +56,7 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
     setShowEvidence(false);
     setEvidenceOpened(false);
     setShareOpen(false);
+    setAiExplanation(null);
     setReportState('idle');
     if (reportTimer.current !== null) {
       window.clearTimeout(reportTimer.current);
@@ -252,11 +257,11 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
             </div>
           )}
 
-          <div className={`mt-4 ${canReport ? 'grid grid-cols-2 gap-2' : ''}`}>
+          <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setShareOpen(true)}
-              className={`focus-ring flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/[0.08] px-3 py-3 text-xs font-bold text-accent transition-colors hover:bg-accent/[0.14] ${urduClass} ${urdu ? 'text-sm' : ''}`}
+              className={`focus-ring flex min-h-[44px] min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent/[0.08] px-3 py-3 text-xs font-bold text-accent transition-colors hover:bg-accent/[0.14] ${urduClass} ${urdu ? 'text-sm' : ''}`}
             >
               <ShareIcon size={15} className="shrink-0" />
               {ui.share}
@@ -265,12 +270,20 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
               <button
                 type="button"
                 onClick={() => void handleReport()}
-                className={`focus-ring flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-3 text-xs font-bold text-white transition-colors hover:border-accent/40 hover:bg-accent/[0.08] hover:text-accent ${urduClass} ${urdu ? 'text-sm' : ''}`}
+                className={`focus-ring flex min-h-[44px] min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-3 text-xs font-bold text-white transition-colors hover:border-accent/40 hover:bg-accent/[0.08] hover:text-accent ${urduClass} ${urdu ? 'text-sm' : ''}`}
               >
                 <CopyIcon size={15} className="shrink-0" />
                 {ui.reportButton}
               </button>
             )}
+            <Suspense fallback={null}>
+              <LazyAiExplain
+                result={result}
+                lang={lang}
+                ui={ui}
+                onExplanation={setAiExplanation}
+              />
+            </Suspense>
           </div>
           {canReport && (
             <span
@@ -320,7 +333,12 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
                   </div>
                 }
               >
-                <LazyEvidencePanel result={result} lang={lang} ui={ui} />
+                <LazyEvidencePanel
+                  result={result}
+                  lang={lang}
+                  ui={ui}
+                  aiExplanation={aiExplanation}
+                />
               </Suspense>
             )}
           </div>
