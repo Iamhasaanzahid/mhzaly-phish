@@ -129,6 +129,11 @@ export interface UiStrings {
   graphHeading: string;
   graphHint: string;
   graphAria: string;
+  graphColInput: string;
+  graphColRules: string;
+  graphColLive: string;
+  graphColVerdict: string;
+  graphSelectHint: string;
   zoomIn: string;
   zoomOut: string;
   resetZoom: string;
@@ -330,6 +335,11 @@ export const UI: Record<Language, UiStrings> = {
     graphHeading: 'Evidence graph',
     graphHint: 'Node par click karein to uska poora raasta highlight hoga. Drag se pan karein, buttons se zoom.',
     graphAria: 'Evidence graph with four columns: input, rules, live signals and verdict',
+    graphColInput: 'Input',
+    graphColRules: 'Rules',
+    graphColLive: 'Live signals',
+    graphColVerdict: 'Verdict',
+    graphSelectHint: 'Click a node to highlight its path. Drag to pan, use the buttons to zoom.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     resetZoom: 'Reset view',
@@ -390,7 +400,7 @@ export const UI: Record<Language, UiStrings> = {
     cardVerdict: 'VERDICT',
     cardWhy: (n) => `WHY · ${n} REASON${n === 1 ? '' : 'S'}`,
     cardAdvice: 'WHAT TO DO',
-    cardFooter: 'mhzaly.pages.dev',
+    cardFooter: 'mhzaly-phish.pages.dev',
     cardTagline: 'PAKISTANI PHISHING CHECKER',
     cardCheckedWith: 'Checked with MHZALY',
   },
@@ -495,6 +505,11 @@ export const UI: Record<Language, UiStrings> = {
     graphHeading: 'Evidence graph',
     graphHint: 'Click a node to highlight its full path. Drag to pan, use the buttons to zoom.',
     graphAria: 'Evidence graph with four columns: input, rules, live signals and verdict',
+    graphColInput: 'Input',
+    graphColRules: 'Rules',
+    graphColLive: 'Live signals',
+    graphColVerdict: 'Verdict',
+    graphSelectHint: 'Click a node to highlight its path. Drag to pan, use the buttons to zoom.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     resetZoom: 'Reset view',
@@ -555,7 +570,7 @@ export const UI: Record<Language, UiStrings> = {
     cardVerdict: 'VERDICT',
     cardWhy: (n) => `WHY · ${n} REASON${n === 1 ? '' : 'S'}`,
     cardAdvice: 'WHAT TO DO',
-    cardFooter: 'mhzaly.pages.dev',
+    cardFooter: 'mhzaly-phish.pages.dev',
     cardTagline: 'PAKISTANI PHISHING CHECKER',
     cardCheckedWith: 'Checked with MHZALY',
   },
@@ -659,6 +674,11 @@ export const UI: Record<Language, UiStrings> = {
     graphHeading: 'شواہد کا گراف',
     graphHint: 'کسی نوڈ پر کلک کریں تو پورا راستہ نمایاں ہوگا۔ گھسیٹ کر پین کریں، بٹنوں سے زوم کریں۔',
     graphAria: 'شواہد کا گراف: ان پٹ، اصول، لائیو اشارے اور فیصلہ',
+    graphColInput: 'ان پٹ',
+    graphColRules: 'اصول',
+    graphColLive: 'لائیو اشارے',
+    graphColVerdict: 'فیصلہ',
+    graphSelectHint: 'راستہ نمایاں کرنے کے لیے نوڈ پر کلک کریں۔ گھسیٹ کر پین کریں، بٹنوں سے زوم کریں۔',
     zoomIn: 'زوم اِن',
     zoomOut: 'زوم آؤٹ',
     resetZoom: 'منظر بحال کریں',
@@ -717,7 +737,7 @@ export const UI: Record<Language, UiStrings> = {
     cardVerdict: 'فیصلہ',
     cardWhy: (n) => `کیوں · ${n} وجوہات`,
     cardAdvice: 'کیا کریں',
-    cardFooter: 'mhzaly.pages.dev',
+    cardFooter: 'mhzaly-phish.pages.dev',
     cardTagline: 'پاکستانی فشنگ چیکر',
     cardCheckedWith: 'Checked with MHZALY',
   },

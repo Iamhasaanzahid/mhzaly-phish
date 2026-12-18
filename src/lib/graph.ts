@@ -112,10 +112,9 @@ function findingNode(
   column: GraphColumn,
   row: number,
   y: number,
-  lang: Language,
 ): GraphNode {
-  const title = clipText(finding.title, 34);
-  const evidence = clipText(finding.evidence, 40);
+  const title = clipText(finding.title, 28);
+  const evidence = clipText(finding.evidence, 33);
   const fullTitle = oneLine(finding.title);
   return {
     id: `finding-${finding.id}`,
@@ -146,7 +145,7 @@ export function buildEvidenceGraph(result: AnalysisResult, lang: Language): Grap
   const nodeX = (column: GraphColumn) =>
     GRAPH_PADDING_X + column * (GRAPH_NODE_WIDTH + GRAPH_COLUMN_GAP);
 
-  const inputPreview = clipText(result.text, 44);
+  const inputPreview = clipText(result.text, 33);
   const inputProvenance: Provenance = result.provenance;
   const inputNode: GraphNode = {
     id: 'input',
@@ -170,13 +169,13 @@ export function buildEvidenceGraph(result: AnalysisResult, lang: Language): Grap
 
   let cursorY = GRAPH_HEADER_HEIGHT;
   ruleFindings.forEach((finding, index) => {
-    nodes.push(findingNode(finding, 1, index, cursorY, lang));
+    nodes.push(findingNode(finding, 1, index, cursorY));
     cursorY += GRAPH_NODE_HEIGHT + GRAPH_ROW_GAP;
   });
 
   cursorY = GRAPH_HEADER_HEIGHT;
   liveFindings.forEach((finding, index) => {
-    nodes.push(findingNode(finding, 2, index, cursorY, lang));
+    nodes.push(findingNode(finding, 2, index, cursorY));
     cursorY += GRAPH_NODE_HEIGHT + GRAPH_ROW_GAP;
   });
 
@@ -192,7 +191,7 @@ export function buildEvidenceGraph(result: AnalysisResult, lang: Language): Grap
     height: GRAPH_VERDICT_HEIGHT,
     label: `VERDICT · ${result.score}/100`,
     title: result.verdict,
-    sub: clipText(primaryHeadline, 38),
+    sub: `${result.score}/100`,
     ariaLabel: `${ui.graphColVerdict}: ${result.verdict}, ${result.score}/100. ${primaryHeadline}. ${result.provenance}`,
     provenance: result.provenance,
     color: verdictMeta.color,

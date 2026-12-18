@@ -13,6 +13,8 @@ import { copyText } from '../lib/clipboard';
 import { CATEGORY_COLORS } from '../lib/copy';
 import { defangIndicator, defangIndicators } from '../lib/defang';
 import { provenancePillStyle } from '../lib/provenance';
+import { buildMarkdownReport } from '../lib/report';
+import { EvidenceGraph } from './EvidenceGraph';
 import { CheckIcon, CopyIcon } from './Icons';
 import { CopyButton } from './CopyButton';
 
@@ -360,7 +362,7 @@ export function EvidencePanel({ result, lang, ui }: EvidencePanelProps) {
             {ui.evidenceIntro}
           </p>
         </div>
-        <div className="flex gap-1.5" dir="ltr">
+        <div className="flex flex-wrap items-center justify-end gap-1.5" dir="ltr">
           <span className="mono rounded-full border border-safe/25 bg-safe/[0.07] px-2 py-0.5 text-[8px] uppercase tracking-[0.1em] text-safe">
             {ui.liveCount(liveCount)}
           </span>
@@ -370,8 +372,21 @@ export function EvidencePanel({ result, lang, ui }: EvidencePanelProps) {
         </div>
       </div>
 
-      <div className="mt-5 rounded-xl border border-white/[0.07] bg-card/80 p-3.5" dir="ltr">
+      <div className="mt-3 flex justify-end">
+        <CopyButton
+          text={buildMarkdownReport(result, lang)}
+          label={ui.copyReport}
+          copiedLabel={ui.copied}
+          failedLabel={ui.copyFailed}
+        />
+      </div>
+
+      <div className="mt-4 rounded-xl border border-white/[0.07] bg-card/80 p-3.5" dir="ltr">
         <ScoreWaterfall result={result} ui={ui} urdu={urdu} />
+      </div>
+
+      <div className="mt-5 rounded-xl border border-white/[0.07] bg-card/60 p-3.5" dir="ltr">
+        <EvidenceGraph result={result} lang={lang} ui={ui} />
       </div>
 
       <div className="mt-5">

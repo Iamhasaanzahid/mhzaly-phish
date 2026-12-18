@@ -13,7 +13,7 @@ export const SHARE_CARD_REASON_MAX_LINES = 3;
 export const SHARE_CARD_REASON_LINE_HEIGHT = 54;
 export const SHARE_CARD_REASON_RTL_LINE_HEIGHT = 60;
 export const SHARE_CARD_FOOTER = 'Checked with MHZALY';
-export const SHARE_CARD_SITE = 'mhzaly.pages.dev';
+export const SHARE_CARD_SITE = 'mhzaly-phish.pages.dev';
 
 const SANS = '"Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';

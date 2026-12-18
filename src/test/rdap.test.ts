@@ -140,7 +140,7 @@ describe('Pages Function /api/rdap', () => {
     vi.stubGlobal('fetch', fetchMock);
     try {
       const ok = await onRequestGet({
-        request: new Request('https://mhzaly.pages.dev/api/rdap?domain=Example.com'),
+        request: new Request('https://mhzaly-phish.pages.dev/api/rdap?domain=Example.com'),
       });
       expect(ok.status).toBe(200);
       expect(ok.headers.get('content-type')).toContain('application/json');
@@ -148,14 +148,14 @@ describe('Pages Function /api/rdap', () => {
       expect(okBody).toMatchObject({ status: 'not_available' });
 
       const invalid = await onRequestGet({
-        request: new Request('https://mhzaly.pages.dev/api/rdap?domain=not%20a%20domain'),
+        request: new Request('https://mhzaly-phish.pages.dev/api/rdap?domain=not%20a%20domain'),
       });
       expect(invalid.status).toBe(200);
       expect(await invalid.json()).toMatchObject({ status: 'not_available' });
 
       vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({}, 500)));
       const failed = await onRequestGet({
-        request: new Request('https://mhzaly.pages.dev/api/rdap?domain=fresh.example'),
+        request: new Request('https://mhzaly-phish.pages.dev/api/rdap?domain=fresh.example'),
       });
       expect(failed.status).toBe(200);
       expect(await failed.json()).toMatchObject({ status: 'unavailable' });

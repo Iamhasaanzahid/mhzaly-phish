@@ -4,7 +4,7 @@
 
 Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank and NADRA messages are the everyday attack.
 
-- **Live:** https://mhzaly.pages.dev
+- **Live:** https://mhzaly-phish.pages.dev
 - **Built for Banao Express**
 - **No login. No analytics. No server-side text storage.**
 

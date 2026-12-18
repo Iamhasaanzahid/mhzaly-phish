@@ -5,7 +5,7 @@ Dated entry after every working step. Times are the system clock on the build ma
 ## 2026-12-18 09:19 EST — Tier 1: core checker
 - Built the Vite + React 18 + TypeScript + Tailwind base, deterministic rule modules (PK-001..003, DOM-001..004, URL-001, DNS-001/002, COR-001) and the live DoH client (Cloudflare → Google fallback, 4 s timeout per attempt, max 3 domains).
 - Added input preparation (8 KB UTF-8 cap, zero-width stripping, NFKC), indicator extraction, 2–3 traceable reasons, verdict card, "Kya karein", evidence ledger, DNS/indicator panels and sample inputs.
-- Tested: `npx tsc --noEmit`, `npx vitest run` (55 tests across classify, rules, DNS and analyze), `npm run build`; deployed to https://mhzaly.pages.dev.
+- Tested: `npx tsc --noEmit`, `npx vitest run` (55 tests across classify, rules, DNS and analyze), `npm run build`; deployed to https://mhzaly-phish.pages.dev.
 - Committed as `692a03a` and tagged `tier1`.
 
 ## 2026-12-18 09:41 EST — Tier 2 (working step): language, history, share card and About
@@ -24,7 +24,7 @@ Dated entry after every working step. Times are the system clock on the build ma
 - Checker: 140 px textarea at 16 px with the exact Roman placeholder, used/8000 counter, clear (x), 52 px "Check karein" button disabled when empty/loading, spinner + "Check ho raha hai...", 40 px horizontal Sample chips with the Sample prefix and exact labels, Ctrl/Cmd+Enter submit, exact empty/too-long errors, SIMULATED demo button.
 - Result card: 20 px radius, 6 px verdict-colour left border, large icon, 28 px verdict word, JetBrains Mono score, `role="status"` + `aria-live="polite"`, up to 3 reasons at 16 px, SAFE guarantee line, Kya karein box, Share + full-width Show evidence.
 - Evidence panel now expands with a height animation (disabled for reduced motion), shows the ledger table, DNS status labels (OK / NXDOMAIN / TIMEOUT / ERROR / Skipped), copyable indicators, a horizontal score waterfall and the exact provenance colours (LIVE SIGNAL #00F0FF, RULE MATCH #F59E0B, SIMULATED #A78BFA). It and the share modal are lazy-loaded chunks.
-- Rewrote the share card to 1080 × 1350: verdict colour band, 96 px verdict word, up to 2 reasons at 44 px with character-level wrapping/ellipsis (long tokens cannot overflow), defanged indicators, "Checked with MHZALY" + mhzaly.pages.dev footer; native share only when `navigator.canShare({ files })`, otherwise PNG download.
+- Rewrote the share card to 1080 × 1350: verdict colour band, 96 px verdict word, up to 2 reasons at 44 px with character-level wrapping/ellipsis (long tokens cannot overflow), defanged indicators, "Checked with MHZALY" + mhzaly-phish.pages.dev footer; native share only when `navigator.canShare({ files })`, otherwise PNG download.
 - Added the error boundary with the friendly fallback and "Dobara koshish karein"; exact footer privacy note + "Heuristic checker, not a guarantee" + "Built for Banao Express"; strict CSP/_headers (`default-src 'self'`, only Cloudflare/Google DoH allowed for connect-src) plus nosniff and no-referrer.
 - Tests: added `src/test/tier2.test.ts` (defang/history/i18n/share-card wrapping and overflow), `src/test/errorBoundary.test.tsx` and `src/test/ui.test.tsx` (exact placeholder/counter/errors, clear, Ctrl+Enter, lazy evidence, provenance colours, simulated demo, RTL, share modal fallback and defanged copy). Total **124 tests** passing.
 

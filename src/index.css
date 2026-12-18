@@ -209,6 +209,13 @@ textarea:focus-visible,
   transition: width 0.4s ease;
 }
 
+.graph-edge {
+  transition: stroke 160ms ease, stroke-width 160ms ease, stroke-opacity 160ms ease;
+}
+.graph-node {
+  transition: opacity 160ms ease;
+}
+
 .hairline {
   border-color: rgba(255, 255, 255, 0.08);
 }

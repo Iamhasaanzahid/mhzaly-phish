@@ -232,7 +232,7 @@ describe('share card', () => {
   it('builds defanged share text with the exact footer', async () => {
     const result = await trapResult();
     const text = buildShareText(result, 'roman');
-    expect(text).toContain('Checked with MHZALY · mhzaly.pages.dev');
+    expect(text).toContain('Checked with MHZALY · mhzaly-phish.pages.dev');
     expect(text).not.toMatch(/https?:\/\//);
     expect(text).toContain('hxxp[:]//');
     expect(text).toContain('[.]');
@@ -258,7 +258,7 @@ describe('share card', () => {
     expect(calls.some((call) => call.text === 'DANGEROUS' && call.fillStyle === '#EF4444')).toBe(true);
     expect(calls.some((call) => /44px/.test(call.font) && call.text.includes('jazzcash jaisa'))).toBe(true);
     expect(calls.some((call) => call.text === 'Checked with MHZALY')).toBe(true);
-    expect(calls.some((call) => call.text === 'mhzaly.pages.dev')).toBe(true);
+    expect(calls.some((call) => call.text === 'mhzaly-phish.pages.dev')).toBe(true);
 
     // Only the first 2 reasons are drawn on the card.
     expect(calls.some((call) => /44px/.test(call.font) && call.text.includes('internet par maujood'))).toBe(false);
