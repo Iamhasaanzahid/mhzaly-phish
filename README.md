@@ -15,8 +15,9 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
 2. Normalisation strips zero-width characters, handles Urdu script / Roman Urdu / English, and classifies the input as `URL`, `DOMAIN`, `IP`, `MESSAGE` or `LOG`.
 3. Deterministic checks run **in your browser**:
    - `PK-001` brand lookalike (Levenshtein / subdomain / path squatting, official-domain whitelist)
-   - `PK-002` Pakistani lure or urgency language + OTP/PIN/CNIC/card requests (negations excluded)
+   - `PK-002` Urdu-script, Roman or English lure or urgency language + OTP/PIN/CNIC/card requests (negations excluded)
    - `PK-003` link shorteners or raw-IP links inside a lure
+   - `PK-004` local Pakistani scam patterns (parcel, utility bill, prize/loan/job, WhatsApp/Telegram group) when paired with a link or sensitive/payment request
    - `DOM-001` punycode (`xn--`)
    - `DOM-002` high-entropy domain names
    - `DOM-003` excessive subdomain depth
@@ -28,7 +29,7 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
    - If a lookup fails or times out, MHZALY says **check unavailable** and never guesses.
 5. `COR-001` correlates findings across categories. The score is clamped to 0–100:
    - **0–24 SAFE** · **25–49 SUSPICIOUS** · **50–100 DANGEROUS**
-   - DANGEROUS also requires a strong finding (brand, lure, URL credentials/raw IP, or brand domain signal); `DNS-001` alone never makes DANGEROUS.
+   - DANGEROUS also requires a strong finding (`PK-001` brand lookalike, `PK-002` lure/sensitive request, `URL-001` embedded credentials, or a brand lookalike plus `DOM-001` punycode); `DNS-001` alone never makes DANGEROUS.
 
 Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 
@@ -52,22 +53,36 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 - **"Show me a trap" simulated demo**: fully offline and deterministic (`DEMO_OPTIONS` injects scripted DNS/RDAP and marks every finding/result `SIMULATED` in purple). Verdict: DANGEROUS 80 via `PK-001`, `PK-002`, `DNS-001`, `COR-001`.
 - **Domain move**: this app now deploys to `https://mhzaly-phish.pages.dev`; the previous deployment of the unrelated shop-manager app on `mhzaly.pages.dev` was restored.
 
+## What the five upgrades add (final)
+
+- **Upgrade 1 — Urdu-script lures (`PK-002`)**: `normalizeUrduForMatchWithMap` normalises Urdu-script text for matching while preserving evidence positions; Urdu lure terms (`LURE_TERMS`) and sensitive-request terms detect account-block/CNIC-verify style Urdu messages. Request objects (OTP/PIN/CNIC/card) are filtered out of lure evidence; negations remain excluded.
+- **Upgrade 2 — `PK-004` local Pakistani scam patterns (+20)**: documented keyword arrays in `src/lib/detect.ts` (`PARCEL_BRAND_TOKENS`, `PARCEL_LURE_KEYWORDS`, `UTILITY_BRAND_TOKENS`, `UTILITY_LURE_KEYWORDS`, `UTILITY_CONTEXT_KEYWORDS`, `PRIZE_LOAN_JOB_KEYWORDS`, `GROUP_INVITE_KEYWORDS` → `PK004_KEYWORDS`). Categories: `parcel`, `utility`, `prize-loan-job`, `group-invite`; finding category `scam`. Fires only in message/log prose and only when the message also has a link, a CNIC/OTP/PIN/card request, or a payment request; URLs/domains/IPs are masked out of the prose so a domain alone can never trigger a keyword. Brands added to `BRANDS`: `tcs` (official `tcsexpress.com`), `leopards`, `k-electric`, `lesco`, `sngpl`, `careem` (`careem.com`), `foodpanda` (`foodpanda.pk`), `ptcl` (`ptcl.com.pk`), `nayatel`; token-only brands have no official domain and never flag a domain by themselves.
+- **Upgrade 3 — "Report banayein"**: shown next to Share only for `SUSPICIOUS`/`DANGEROUS`; copies a short Roman Urdu + English complaint (`src/lib/complaint.ts`) for the bank, telco or FIA NR3C containing verdict/score, date/time, defanged indicators and one-line rule evidence per finding. No authority phone number or email address; `aria-live="polite"` "Copied" confirmation.
+- **Upgrade 4 — PWA & offline honesty**: `public/manifest.webmanifest` (`name`/`short_name` `MHZALY`, `display: standalone`, `theme_color`/`background_color` `#05080F`, `start_url`/`scope` `/`, 192×192 + 512×512 PNG icons), generated `dist/sw.js` (`scripts/build-sw.mjs`, cache `mhzaly-shell-<content-hash>`), precaches the app shell, skips `/api/*`, `/sw.js` and cross-origin requests, network-first navigation, `skipWaiting()` + `clients.claim()`, `updateViaCache: 'none'`; shows `Naya version available` + `Refresh` when an older worker exists. Offline: local rules still run; DNS/RDAP return `unavailable` with `Offline — check unavailable` without calling fetch. RDAP domain age is shown in the evidence panel alongside DNS.
+- **Upgrade 5 — first-impression polish**: `Clipboard se paste karein` button (`navigator.clipboard.readText`, graceful denied/empty messages); empty-state strip `Link, SMS ya domain paste karein. 10 second mein jawab.`; after check the verdict card scrolls into view and receives focus (`tabIndex={-1}`, smooth/auto for reduced motion); 200 ms fade + rise `.verdict-reveal` disabled under `prefers-reduced-motion: reduce`; `Forward to family` share text/button (Roman Urdu advice + verdict/score + defanged indicators + `https://mhzaly-phish.pages.dev`, native share or clipboard fallback); `interactive-widget=resizes-visual` and `100svh`/`min-h-svh` stabilize the 360 px on-screen-keyboard layout; placeholder and all small-label colors audited to AA (≥ 4.5:1), placeholder now 6.46:1.
+
+### Install as an app (PWA)
+
+1. Open https://mhzaly-phish.pages.dev in Chrome/Edge (Android or desktop) or Safari (iOS).
+2. Android/Chrome: menu ⋮ → **Install app** / **Add to Home screen**. Desktop Chrome/Edge: install icon in the address bar → **Install**. iOS Safari: **Share** → **Add to Home Screen**.
+3. Launch from the home screen/app list; after the first visit the app shell loads offline. Offline checks run local rules and label DNS/RDAP as **Check unavailable** instead of guessing. An app-shell update appears as a `Naya version available` toast with **Refresh**.
+
 ## 60-second demo script
 
 | Time | Action | What to point out |
 | --- | --- | --- |
-| 0:00 | Open https://mhzaly-phish.pages.dev at 390 px | Single centred column, 56 px header, 140 px textarea, `0 / 8000` counter, disabled 52 px "Check karein" button, 40 px Sample chips. |
+| 0:00 | Open https://mhzaly-phish.pages.dev at 360/390 px | Single centred column, 56 px header, 140 px textarea, `0 / 8000` counter, disabled 52 px "Check karein" button, 40 px Sample chips, empty-state strip and "Clipboard se paste karein" button. |
 | 0:05 | Tap **Show me a trap** (SIMULATED badge) | Offline scripted demo → DANGEROUS, score **80/100**, 3 reasons, pink/purple SIMULATED provenance, "Kya karein" advice. |
 | 0:15 | Tap **Show evidence** | Animated panel opens: score waterfall, **4-column evidence graph**, rule ledger, DNS NXDOMAIN, extracted indicators. |
 | 0:22 | Tap **PK-001** in the graph; press **+**, drag background, press reset | Path Input → PK-001 → Verdict lights up in cyan; other nodes dim; graph zooms/pans without overlapping. |
 | 0:32 | Tap **Copy Markdown report** | Paste to show defanged `hxxp[:]//…[.]example`, and every non-empty line tagged `[SIMULATED]` (or `[RULE MATCH]`/`[LIVE SIGNAL]` for real checks). |
 | 0:42 | Switch language to **اردو** | Layout flips to RTL, Urdu Nastaliq copy renders, preference persists. |
 | 0:48 | Paste `http://jazzcash-secure-verify.xyz/login` and tap **Check karein** | Real live check path: verdict, reasons, evidence, DNS status/timeout shown honestly; no guessing. |
-| 0:55 | Tap **Share** | 1080 × 1350 PNG card (96 px verdict, 2 reasons at 44 px, defanged indicators); Web Share with files if available, otherwise PNG download. |
+| 0:55 | Tap **Share** / **Report banayein** / **Forward to family** | Share opens the 1080 × 1350 PNG card (96 px verdict, 2 reasons at 44 px, defanged indicators; Web Share with files or PNG download); Report copies the defanged complaint; Forward copies Roman Urdu advice + verdict + defanged indicators + site URL. |
 
 ## Privacy
 
-Your text is analysed in your browser and is never uploaded. Only **domain names** leave the device: to public DNS resolvers (Cloudflare / Google DoH) and to our same-origin RDAP proxy for domain age. Suspicious links are shown as plain text and are never made clickable. There is no HTML injection (`dangerouslySetInnerHTML` is not used anywhere), no analytics and no cookies. Local history and language preference stay in `localStorage` and can be cleared.
+Your text is analysed in your browser and is never uploaded. Only **domain names** leave the device: to public DNS resolvers (Cloudflare / Google DoH) and to our same-origin RDAP proxy for domain age. Suspicious links are shown as plain text and are never made clickable. There is no HTML injection (`dangerouslySetInnerHTML` is not used anywhere), no analytics and no cookies. Clipboard text is read only when you tap **Clipboard se paste karein**. A service worker caches only the app shell on your device (never API responses) so the checker can open offline; offline checks say **Check unavailable** for DNS/RDAP. Local history and language preference stay in `localStorage` and can be cleared.
 
 ## Real vs heuristic
 
@@ -78,8 +93,9 @@ This is a heuristic checker, not a guarantee. It combines verifiable live signal
 | Rule | What it checks | Points |
 | --- | --- | --- |
 | `PK-001` | Brand lookalike on a non-official domain | +30 |
-| `PK-002` | Lure/urgency language, or OTP/PIN request | +30 / +25 |
+| `PK-002` | Urdu-script, Roman or English lure/urgency language, or OTP/PIN request | +30 with link/request; OTP/PIN request alone +25 |
 | `PK-003` | Shortener or raw-IP link used in a lure | +15 |
+| `PK-004` | Local scam pattern (parcel, utility, prize/loan/job, group invite) with link or sensitive/payment request | +20 |
 | `DOM-001` | Punycode domain | +15 |
 | `DOM-002` | Entropy ≥ 3.8 and label ≥ 12 chars | +15 |
 | `DOM-003` | Subdomain depth ≥ 4 | +10 |
@@ -107,7 +123,9 @@ npm install
 npm run dev          # local dev server (mirrors /api/rdap via Vite middleware)
 npx tsc --noEmit     # type check
 npx vitest run       # unit/component tests
-npm run build        # production build in dist/
+npm run build        # production build in dist/ (includes service worker generation)
+node scripts/check-pwa.mjs  # manifest, icons, CSP and service-worker checks
+npx vite-node scripts/fixture-audit.ts  # 28 fixture + baseline checks
 npm run deploy       # build + wrangler pages deploy dist --project-name mhzaly-phish --branch main
 ```
 
@@ -118,65 +136,87 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 - **Tier 1 (done)** — core checker: paste, verdict, reasons, "Kya karein", evidence panel, sample inputs, privacy note, live DoH, basic rules.
 - **Tier 2 (done)** — exact mobile UI, share card + Web Share API, language toggle (Roman Urdu / Urdu / English with RTL), local history, copy, About, error boundary, RDAP proxy, strict headers.
 - **Tier 3 (done)** — RDAP domain-age rule (`DOM-005`), evidence graph (4 columns, no overlaps, click path highlight, zoom/pan), "Show me a trap" simulated demo, Markdown report with defanged indicators and provenance tag on every line, new `mhzaly-phish.pages.dev` deployment.
+- **Upgrades 1–5 (done)** — Urdu-script `PK-002`, `PK-004` local scam patterns, Report banayein, PWA/offline service worker + manifest, clipboard paste/empty strip/focus + reveal/Forward to family/360 px keyboard + AA contrast.
 
-## Verification (Tier 3 final)
+## Final verification (2026-12-18)
 
-### Commands
+### Commands & results
 
 - `npx tsc --noEmit` — clean.
-- `npx vitest run` — **134 tests across 12 files, all passing** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `defang`/history/i18n/share card/rdap, `ui`, `errorBoundary`, `tier3`, `evidenceGraph`).
-- `npm run build` — initial JS **36.26 kB gzip** (app) + **45.26 kB gzip** (React) = **81.52 kB gzip** (budget ≤ 250 kB). Lazy chunks: EvidencePanel **6.83 kB gzip**, ShareModal **5.25 kB gzip**, shared defang **0.62 kB gzip**; CSS **6.61 kB gzip**. Fonts are self-hosted swap `.woff2`.
-- `wrangler pages deploy dist --project-name mhzaly-phish --branch main` — deployed; live at https://mhzaly-phish.pages.dev (preview alias https://5b859b38.mhzaly-phish.pages.dev).
-- Live production checks (curl): HTTP 200, title `MHZALY — Pakistani phishing checker`, assets `index-Db6mY227.js`, `react-cxkclgJA.js`, `style-C09LO6r5.css`; strict CSP `default-src 'self'; connect-src 'self' https://cloudflare-dns.com https://dns.google; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'none'`; `x-content-type-options: nosniff`; `referrer-policy: no-referrer`; `/api/rdap?domain=google.com` → HTTP 200 `{"status":"unavailable","error":"RDAP upstream HTTP 403"}` (graceful, no guessing). `mhzaly.pages.dev` still serves the unrelated `mhzaly — Shop Manager for Mobile, Mart & Pharmacy` site.
+- `npx vitest run` — **172 tests across 17 files, all passing** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `rdap`, `tier2`, `tier3`, `ui`, `errorBoundary`, `evidenceGraph`, `upgrade1`–`upgrade5`).
+- `npm run build` — initial JS **87.21 kB gzip** (app **41.95 kB gzip** + React **45.26 kB gzip**, budget ≤ 250 kB); lazy chunks EvidencePanel **7.01 kB gzip**, ShareModal **5.43 kB gzip**; CSS **6.82 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2.7 kB** (`mhzaly-shell-c1335b219294`, 13 precache URLs).
+- `node scripts/check-pwa.mjs` — **8 PASS, 0 FAIL** (manifest fields, icon pixel sizes, index links, CSP `worker-src 'self'; manifest-src 'self'`, built precache/version, SW offline-safety/update behavior).
+- `npx vite-node scripts/fixture-audit.ts` — **28 checks, 28 PASS, 0 FAIL** (table below).
+- `wrangler pages deploy dist --project-name mhzaly-phish --branch main` — deployed to **https://mhzaly-phish.pages.dev** (deployment `fcb5eea6.mhzaly-phish.pages.dev`; assets `index-CesUUUZr.js`, `react-cxkclgJA.js`, `style-B1IJ2DCR.css`; live `/sw.js` cache `mhzaly-shell-c1335b219294`; manifest + 192 PNG served).
+- Live headers (curl): HTTP 200; CSP `default-src 'self'; connect-src 'self' https://cloudflare-dns.com https://dns.google; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'`; `x-content-type-options: nosniff`; `referrer-policy: no-referrer`; `/api/rdap?domain=google.com` → HTTP 200 `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`.
+- Live headless-Chrome CDP audit at 360×640 (https://mhzaly-phish.pages.dev): `scrollWidth = 360` (no horizontal overflow), header **56 px**, textarea **140 px**, submit **52 px**, paste button **44 px**, value strip exact text with no overflow; clipboard paste succeeds and denial notice appears; after check focus is on the `.verdict-reveal` card (`tabindex="-1"`), `scrollY = 582`, `animationName = verdict-reveal` / `0.2s`; reduced motion gives `animationName = none` / `0s`; 360×400 keyboard-sized viewport still has no horizontal overflow; contrast sweep of 60 visible text nodes **0 failures**, placeholder **6.46:1**; `Forward to family` copies defanged Roman Urdu text ending `Khud check karein: https://mhzaly-phish.pages.dev`; console/exceptions/network failures empty.
+- Live offline CDP audit: service worker active with scope `/`, cache `mhzaly-shell-c1335b219294` holds 13 shell entries; offline reload boots the app; local rules still return `DANGEROUS 70/100` with DNS-ERR and `Check unavailable` for DNS + RDAP; console/CSP errors empty.
+- `mhzaly.pages.dev` still serves the unrelated `mhzaly — Shop Manager for Mobile, Mart & Pharmacy` site.
 
-### Per-tier audit table
+### Fixture self-audit (28 checks, 28 PASS, 0 FAIL)
 
-| Tier | Check / fixture | Expected | Actual | Result |
-| --- | --- | --- | --- | --- |
-| 1 | `trap-sim-cnic` SIM block + CNIC + fake JazzCash | DANGEROUS, 80, `PK-001 PK-002 DNS-001 COR-001` | Same | **PASS** |
-| 1 | `safe-google`, `safe-cloudflare`, `safe-wikipedia`, `safe-jazzcash`, `safe-nadra`, `safe-jazzcash-app`, friendly messages | SAFE, 0, no scoring rules | Same | **PASS** |
-| 1 | `trap-bisp-shortener` BISP + bit.ly | DANGEROUS, 55, `PK-002 PK-003 COR-001` | Same | **PASS** |
-| 1 | `otp-request-only` "Apna OTP bata dein" | SUSPICIOUS, 25, `PK-002` | Same | **PASS** |
-| 1 | `punycode-jazzcsh` xn-- lookalike | DANGEROUS, 65, `PK-001 DOM-001 DNS-001 COR-001` | Same | **PASS** |
-| 1 | `url-credentials-raw-ip` | SUSPICIOUS, 30, `URL-001` (two +15 findings) | Same | **PASS** |
-| 1 | `trap-subdomain-trick` official brand as subdomain | DANGEROUS, 50, `PK-001 DNS-001 COR-001` | Same | **PASS** |
-| 1 | Benign short-brand edge cases `jazzy.com`, `mcbride.com` | SAFE, 0 | Same | **PASS** |
-| 1 | Tests at Tier 1 | 55 passing | 55 at the time; 134 now | **PASS** |
-| 2 | Exact UI dimensions/copy/placeholder/clear/errors/Ctrl+Enter/RTL | Spec exact | Verified by `ui.test.tsx` (9 tests) and Chromium at 360/390/768 px before Tier 3 | **PASS** |
-| 2 | Share card 1080 × 1350, 96 px verdict, 44 px reasons, max 2, defanged, footer | No overflow; `Checked with MHZALY` + site | Verified in `tier2.test.ts` (wrap/hard-break/overflow/footer, site now `mhzaly-phish.pages.dev`) | **PASS** |
-| 2 | Defang schemes/domains/IPv4/IPv6, phone/CNIC readable | `hxxp[:]//…[.]example`, phone/CNIC unchanged | Verified | **PASS** |
-| 2 | Error boundary fallback + "Dobara koshish karein" | Friendly retry | Verified by `errorBoundary.test.tsx` | **PASS** |
-| 2 | Strict CSP / nosniff / no-referrer live | Exact header values | Verified via curl on production | **PASS** |
-| 3 | Evidence graph layout | 4 columns; nodes in viewBox; zero overlaps; forward edges | Verified by `tier3.test.ts` (7 tests) | **PASS** |
-| 3 | Evidence graph interaction | Click/keyboard highlights path (input↔node↔verdict), dims others; zoom 60–200% clamp; reset; pan | Verified by `evidenceGraph.test.tsx` (3 tests) | **PASS** |
-| 3 | Markdown report | Defanged indicators/evidence, no raw `http(s)://`, provenance tag on every non-empty line, all `[SIMULATED]` for demo | Verified by `tier3.test.ts` | **PASS** |
-| 3 | "Show me a trap" demo | Offline (fetch never called), DANGEROUS 80, `PK-001 PK-002 DNS-001 COR-001`, all `SIMULATED` | Verified by `analyze.test.ts`, `ui.test.tsx`, `tier3.test.ts`, `evidenceGraph.test.tsx` | **PASS** |
-| 3 | RDAP proxy `/api/rdap` | Validates domain, 4 s timeout, returns `ok`/`not_available`/`unavailable`, never guesses | Verified by `rdap.test.ts` (8 tests); live returns graceful `unavailable` | **PASS** |
-| 3 | `DOM-005` under-30-day rule | +20 LIVE SIGNAL when age < 30 days; never on unavailable/30+ days | Verified with mocked RDAP by `rules.test.ts` | **PASS** |
-| 3 | Tests (final) | 134 passing | 134 passing across 12 files | **PASS** |
-| 3 | Typecheck / build | Clean / initial JS ≤ 250 kB gzip | Clean / **81.52 kB gzip** initial JS | **PASS** |
-| 3 | Live deployment | New project, HTTP 200, correct title/assets/headers, old site intact | https://mhzaly-phish.pages.dev; `mhzaly.pages.dev` unchanged shop manager | **PASS** |
+| Fixture / check | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| safe-google | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| safe-cloudflare | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| safe-wikipedia | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| safe-jazzcash | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| safe-jazzcash-app | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| safe-nadra | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| trap-sim-cnic | DANGEROUS 80 [PK-001 PK-002 DNS-001 COR-001] | DANGEROUS 80 [PK-001 PK-002 DNS-001 COR-001] | **PASS** |
+| trap-bisp-shortener | DANGEROUS 75 [PK-002 PK-003 PK-004 COR-001] | DANGEROUS 75 [PK-002 PK-003 PK-004 COR-001] | **PASS** |
+| otp-request-only | SUSPICIOUS 25 [PK-002] | SUSPICIOUS 25 [PK-002] | **PASS** |
+| safe-chai | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| punycode-jazzcsh | DANGEROUS 65 [PK-001 DOM-001 DNS-001 COR-001] | DANGEROUS 65 [PK-001 DOM-001 DNS-001 COR-001] | **PASS** |
+| url-credentials-raw-ip | SUSPICIOUS 30 [URL-001] | SUSPICIOUS 30 [URL-001] | **PASS** |
+| safe-jazzy | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| safe-mcbride | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| trap-subdomain-trick | DANGEROUS 50 [PK-001 DNS-001 COR-001] | DANGEROUS 50 [PK-001 DNS-001 COR-001] | **PASS** |
+| safe-legit-message | SAFE 0 [] | SAFE 0 [] | **PASS** |
+| baseline:google.com | SAFE 0 | SAFE 0 | **PASS** |
+| baseline:cloudflare.com | SAFE 0 | SAFE 0 | **PASS** |
+| baseline:wikipedia.org | SAFE 0 | SAFE 0 | **PASS** |
+| baseline:jazzcash.com.pk | SAFE 0 | SAFE 0 | **PASS** |
+| baseline:nadra.gov.pk | SAFE 0 | SAFE 0 | **PASS** |
+| benign:jazzy.com | SAFE 0 | SAFE 0 | **PASS** |
+| benign:mcbride.com | SAFE 0 | SAFE 0 | **PASS** |
+| pk-family:example.pk | no DOM-004 SAFE 0 | SAFE 0 | **PASS** |
+| pk-family:example.com.pk | no DOM-004 SAFE 0 | SAFE 0 | **PASS** |
+| pk-family:example.gov.pk | no DOM-004 SAFE 0 | SAFE 0 | **PASS** |
+| pk-family:example.edu.pk | no DOM-004 SAFE 0 | SAFE 0 | **PASS** |
+| pk-family:example.xyz.pk | no DOM-004 SAFE 0 | SAFE 0 | **PASS** |
+
+### Upgrade & feature audit
+
+| Area | Check | Evidence | Result |
+| --- | --- | --- | --- |
+| Upgrade 1 | Urdu-script `PK-002` lure + sensitive request, evidence map, negations excluded | `upgrade1.test.ts` (11 tests) | **PASS** |
+| Upgrade 2 | `PK-004` documented keyword arrays, gated firing, `scam` category, +20 | `upgrade2.test.ts` (13 tests), `trap-bisp-shortener` fixture (DANGEROUS 75) | **PASS** |
+| Upgrade 3 | "Report banayein" only on SUSPICIOUS/DANGEROUS; defanged complaint; no authority contact details; `aria-live` Copied | `upgrade3.test.tsx` (3 tests) | **PASS** |
+| Upgrade 4 | Manifest/icons/CSP, versioned SW precache, API bypass, network-first navigation, update toast, offline DNS/RDAP honesty | `check-pwa.mjs` 8/8, `upgrade4.test.tsx` (3 tests), live offline CDP | **PASS** |
+| Upgrade 5 | Clipboard paste + denial, value strip, scroll/focus, 200 ms reveal + reduced motion, Forward to family, 360 px keyboard layout, AA contrast | `upgrade5.test.tsx` (8 tests), live CDP 360/400 checks | **PASS** |
+| Tiers 1–3 | Exact UI/copy, 8 KB cap, scoring/verdict bands, share card 1080×1350, evidence graph, Markdown report, simulated demo | `ui`, `tier2`, `tier3`, `evidenceGraph`, `rules`, `analyze`, `fixtures`, `edge` tests | **PASS** |
+| Deploy | Live site HTTP 200, headers/assets, PWA assets, existing `mhzaly.pages.dev` untouched | curl + CDP live checks | **PASS** |
 
 ### Checklist
 
-- [x] Input block on paste/typing, rom/browser-first single column 360/390/768 px (verified in Chromium before Tier 3; CSS/Tailwind classes unchanged after).
-- [x] 8 KB UTF-8 cap in library, `8000` character UI counter and exact over-limit/empty errors.
-- [x] Zero-width stripping, input classification, no `dangerouslySetInnerHTML`, no `eval`, no inline handlers; no cookies/analytics.
-- [x] Score clamp 0–100; verdict thresholds; DANGEROUS requires a strong finding; `DNS-001` never makes DANGEROUS alone.
-- [x] All rules in Tier 1–3 implemented and unit tested; reasons 2–3 and traceable to finding IDs.
-- [x] Live DoH Cloudflare → Google fallback, 4 s timeout per attempt, max 3 domains, parallel; honest `ok`/`nxdomain`/timeout/error display; verdict still renders on DNS failure.
-- [x] Lazy evidence and share chunks; self-hosted swap fonts; initial JS 81.52 kB gzip.
-- [x] Share card 1080 × 1350 with native file share only when `navigator.canShare` allows it, otherwise PNG download.
+- [x] Single centred column max 560 px, 56 px header, 140 px textarea, `0 / 8000` counter, 52 px primary button, 40 px sample chips, 20 px verdict card with 6 px left border, 28 px verdict word; 360 px live layout has no horizontal overflow.
+- [x] 8 KB UTF-8 cap, exact over-limit/empty errors, zero-width stripping, input classification, no `dangerouslySetInnerHTML`, no `eval`, no cookies/analytics.
+- [x] Score 0–100, verdict bands 0–24 SAFE / 25–49 SUSPICIOUS / 50–100 DANGEROUS, strong-finding requirement, `DNS-001` alone never DANGEROUS.
+- [x] DNS DoH Cloudflare → Google fallback, 4 s timeout, max 3 domains, honest `ok`/`nxdomain`/unavailable labels; RDAP proxy `/api/rdap` graceful unavailable.
+- [x] Urdu-script / Roman / English support, RTL switch + persisted language, local history, share card 1080 × 1350, lazy evidence/share chunks, self-hosted swap fonts.
 - [x] Evidence graph: 4 columns, no overlaps, click path highlight, zoom/pan, keyboard access, 44 px controls, reduced-motion-safe transitions.
-- [x] "Show me a trap" demo labelled SIMULATED, fully offline and deterministic.
-- [x] Markdown report: defanged indicators/evidence, provenance tag on every non-empty line, copy button.
-- [x] Live production: HTTP 200, strict CSP, `nosniff`, `no-referrer`, `/api/rdap` graceful; `mhzaly.pages.dev` restored to the unrelated project.
-- [x] README with 60-second demo script, live link, checklist, per-tier audit table, limitations.
+- [x] "Show me a trap" demo labelled SIMULATED, offline and deterministic.
+- [x] Markdown report: defanged indicators/evidence, provenance tag on every non-empty line.
+- [x] PWA manifest, 192/512 icons, service worker cache/versioning, offline honesty, update toast, strict CSP with `worker-src 'self'`, `manifest-src 'self'`.
+- [x] Clipboard paste, empty-state strip, verdict focus/scroll, 200 ms reveal with reduced motion, Forward to family text, 360 px keyboard layout, AA contrast audit.
+- [x] Live production verified; `mhzaly.pages.dev` still serves the unrelated shop-manager app.
+- [x] README updated with live URL, PWA install steps, current test count, real bundle sizes and rule point values.
 - [ ] Automated Lighthouse scores (not run — see limitations below).
 
 ### Limitations and honest notes
 
-- **Lighthouse not run in this environment.** The paired browser/extension is offline and the available headless Firefox cannot create a framebuffer (`RenderCompositorSWGL failed mapping default framebuffer`). The manual checklist above plus automated component tests and the Tier 2 Chromium 360/390/768 px verification serve as the fallback. Re-run Lighthouse against https://mhzaly-phish.pages.dev when a browser with network access is available.
+- **Lighthouse not run in this environment.** The paired browser/extension is offline and Lighthouse was not available for this pass; live verification used headless Chrome over CDP (360×640 and 360×400, offline/reduced-motion/contrast checks) plus curl header checks and the full Vitest/build/PWA/fixture suites.
 - **RDAP upstream 403.** `/api/rdap` is live and returns HTTP 200, but `rdap.org` currently responds 403 from Cloudflare egress, so production returns `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`. The UI/proxy report "check unavailable" and never infer a domain age; `DOM-005` is proven with mocked RDAP tests and will work automatically if upstream access recovers.
 - **Heuristics are not a guarantee.** A SAFE verdict is not proof a message is harmless and DANGEROUS is not legal proof of fraud; false positives/negatives are possible. Never share OTP, PIN, CNIC or card numbers; verify via official channels.
-- **Final Tier 3 visual browser pass pending.** Tier 3 graph/report code is covered by jsdom component tests and production curl checks; a real mobile browser visual pass was not possible in this session because the browser connection was offline.
+- **Live checks use reserved/mock domains in tests.** Production DNS/RDAP behavior depends on the network and upstream resolvers; offline and failure paths are explicitly labelled "check unavailable".
