@@ -93,6 +93,74 @@ export function prepareInput(raw: string): PreparedInput {
   return { text: normalized, inputBytes: fullBytes, truncated: false };
 }
 
+/**
+ * Urdu-script matching normalisation used by PK-002 (and any other
+ * deterministic matcher that compares Urdu text).
+ *
+ * - Removes diacritics / harakat (U+0610..U+061A, U+064B..U+065F, U+0670,
+ *   U+06D6..U+06ED) and tatweel/kashida (U+0640). Phishers insert these to
+ *   break naive keyword matching.
+ * - Unifies the Arabic/Persian letter variants: ك -> ک, ي/ى -> ی,
+ *   ھ/ة/ه -> ہ.
+ * - Converts Arabic-Indic (U+0660..U+0669) and Eastern Arabic-Indic
+ *   (U+06F0..U+06F9) digits to ASCII 0-9.
+ *
+ * Latin/English characters are untouched. `WithMap` also returns the source
+ * UTF-16 index of every emitted character so evidence can quote the exact
+ * original substring.
+ */
+const URDU_CHAR_MAP: Record<string, string> = {
+  '\u0643': '\u06A9', // Arabic kaf -> Urdu kaf
+  '\u064A': '\u06CC', // Arabic yeh -> Urdu yeh
+  '\u0649': '\u06CC', // Alef maksura -> Urdu yeh
+  '\u06BE': '\u06C1', // Do-chashmi heh -> heh
+  '\u0629': '\u06C1', // Teh marbuta -> heh
+  '\u0647': '\u06C1', // Arabic heh -> Urdu heh
+};
+
+function isUrduIgnorableCode(code: number): boolean {
+  return (
+    code === 0x0640 ||
+    (code >= 0x0610 && code <= 0x061a) ||
+    (code >= 0x064b && code <= 0x065f) ||
+    code === 0x0670 ||
+    (code >= 0x06d6 && code <= 0x06ed)
+  );
+}
+
+function mapUrduCodeUnit(code: number, unit: string): string {
+  if (code >= 0x0660 && code <= 0x0669) {
+    return String.fromCharCode(0x30 + (code - 0x0660));
+  }
+  if (code >= 0x06f0 && code <= 0x06f9) {
+    return String.fromCharCode(0x30 + (code - 0x06f0));
+  }
+  return URDU_CHAR_MAP[unit] ?? unit;
+}
+
+export interface NormalizedUrduText {
+  text: string;
+  /** map[i] is the UTF-16 index in the source of normalized character i. */
+  map: number[];
+}
+
+export function normalizeUrduForMatchWithMap(input: string): NormalizedUrduText {
+  let text = '';
+  const map: number[] = [];
+  for (let index = 0; index < input.length; index += 1) {
+    const unit = input[index] ?? '';
+    const code = input.charCodeAt(index);
+    if (isUrduIgnorableCode(code)) continue;
+    text += mapUrduCodeUnit(code, unit);
+    map.push(index);
+  }
+  return { text, map };
+}
+
+export function normalizeUrduForMatch(input: string): string {
+  return normalizeUrduForMatchWithMap(input).text;
+}
+
 export function stripIpBrackets(host: string): string {
   const h = host.trim().toLowerCase();
   if (h.startsWith('[') && h.endsWith(']')) return h.slice(1, -1);

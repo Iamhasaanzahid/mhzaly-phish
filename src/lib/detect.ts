@@ -1,6 +1,8 @@
 import { BRANDS, OFFICIAL_DOMAINS, SUSPICIOUS_TLDS } from './brands';
 import type { ExtractedUrl } from './types';
 import {
+  normalizeUrduForMatch,
+  normalizeUrduForMatchWithMap,
   getPublicSuffix,
   getRegistrableDomain,
   getSubdomainLabels,
@@ -8,6 +10,11 @@ import {
   isPkFamily,
   normalizeHost,
 } from './text';
+
+/** Build a regex from a source string normalized with the same Urdu rules as the input. */
+function urduRegex(source: string): RegExp {
+  return new RegExp(normalizeUrduForMatch(source), 'giu');
+}
 
 /** Classic Levenshtein edit distance (insert, delete, substitute = 1 each). */
 export function levenshtein(a: string, b: string): number {
@@ -264,31 +271,53 @@ export const LURE_TERMS: readonly string[] = [
   'kyc update',
   'reactivate',
   'deactivate',
-  // Urdu script
+  // Urdu script (matched after normalizeUrduForMatch: diacritics/tatweel
+  // removed, ک/ك, ی/ي, ہ/ھ/ة and Arabic-Indic/Eastern digits unified).
+  // Required documented terms:
   'اکاؤنٹ بند',
+  'سم بند',
+  'شناختی کارڈ',
+  'سی این آئی سی',
+  'انعام',
+  'فوری',
+  'تصدیق',
+  'ویریفائی',
+  'او ٹی پی',
+  'پن کوڈ',
+  'لنک پر کلک',
+  'ابھی',
+  'معطل',
+  // Supporting Urdu lure/urgency vocabulary:
   'اکاؤنٹ بلاک',
   'سم بلاک',
-  'سم بند',
   'بند ہو',
   'بلاک ہو',
-  'معطل',
   'شناختی کارڈ کی تصدیق',
   'تصدیق کریں',
-  'فوری',
-  'انعام',
+  'فوری طور پر',
   'انعامی',
   'لاٹری',
   'جیت گئے',
   'جیت لیں',
   'مبارک ہو',
   'کلک کریں',
-  'لنک پر کلک',
   'آخری وارننگ',
   'آخری انتباہ',
   'رقم واپس',
   'واپس حاصل کریں',
   'بے حد ضروری',
+  'خبردار',
 ];
+
+/**
+ * Terms from LURE_TERMS that name the sensitive object being requested
+ * (CNIC / OTP / PIN) rather than urgency. They live in the same documented
+ * array, but on their own they do not count as "lure language" for PK-002;
+ * detectSensitiveRequests decides whether a request is actually being made.
+ */
+export const SENSITIVE_OBJECT_TERMS: ReadonlySet<string> = new Set(
+  ['شناختی کارڈ', 'سی این آئی سی', 'او ٹی پی', 'پن کوڈ'].map((term) => normalizeUrduForMatch(term)),
+);
 
 export interface TextMatch {
   /** Normalised term from the documented list. */
@@ -311,7 +340,8 @@ function isLatinTerm(term: string): boolean {
   return /^[\x20-\x7E]+$/.test(term);
 }
 
-const LURE_PATTERNS: { term: string; regex: RegExp }[] = LURE_TERMS.map((term) => {
+const LURE_PATTERNS: { term: string; regex: RegExp }[] = LURE_TERMS.map((rawTerm) => {
+  const term = normalizeUrduForMatch(rawTerm);
   const body = termPattern(term);
   const boundary = isLatinTerm(term)
     ? `(?<![a-z0-9])${body}(?![a-z0-9])`
@@ -319,14 +349,29 @@ const LURE_PATTERNS: { term: string; regex: RegExp }[] = LURE_TERMS.map((term) =
   return { term, regex: new RegExp(boundary, 'giu') };
 });
 
-/** Find lure/urgency phrases. Overlapping shorter matches are dropped. */
+/**
+ * Find lure/urgency phrases after Urdu matching normalization. `raw` and
+ * `start`/`end` always refer back to the original text so evidence quotes
+ * exactly what the user pasted.
+ */
 export function detectLureLanguage(text: string): TextMatch[] {
+  const { text: matchText, map } = normalizeUrduForMatchWithMap(text);
   const found: TextMatch[] = [];
   for (const { term, regex } of LURE_PATTERNS) {
     regex.lastIndex = 0;
-    for (const match of text.matchAll(regex)) {
+    for (const match of matchText.matchAll(regex)) {
       if (match.index === undefined) continue;
-      found.push({ term, raw: match[0], start: match.index, end: match.index + match[0].length });
+      const normStart = match.index;
+      const normEnd = normStart + match[0].length;
+      const rawStart = map[normStart] ?? text.length;
+      const rawLast = normEnd > normStart ? map[normEnd - 1] ?? rawStart : rawStart;
+      const rawEnd = Math.min(text.length, rawLast + 1);
+      found.push({
+        term,
+        raw: text.slice(rawStart, rawEnd),
+        start: rawStart,
+        end: rawEnd,
+      });
     }
   }
   // Prefer earliest, then longest match; drop overlaps so evidence stays readable.
@@ -363,40 +408,47 @@ const SENSITIVE_OBJECTS: ObjectPattern[] = [
   {
     kind: 'otp',
     regex:
-      /(?<![a-z0-9])(?:otp|o\.t\.p\.?|one[\s-]?time[\s-]?(?:password|code|pin))(?![a-z0-9])|(?<![\p{L}\p{N}])او\s*ٹی\s*پی(?![\p{L}\p{N}])/giu,
+      urduRegex(String.raw`(?<![a-z0-9])(?:otp|o\.t\.p\.?|one[\s-]?time[\s-]?(?:password|code|pin))(?![a-z0-9])|(?<![\p{L}\p{N}])او\s*ٹی\s*پی(?![\p{L}\p{N}])`),
   },
   {
     kind: 'pin',
     regex:
-      /(?<![a-z0-9])(?:pin(?:\s*(?:code|number))?|atm\s*pin)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:پن\s*کوڈ|پن|اے\s*ٹی\s*ایم\s*پن)(?![\p{L}\p{N}])/giu,
+      urduRegex(String.raw`(?<![a-z0-9])(?:pin(?:\s*(?:code|number))?|atm\s*pin)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:پن\s*کوڈ|پن|اے\s*ٹی\s*ایم\s*پن)(?![\p{L}\p{N}])`),
   },
   {
     kind: 'cnic',
     regex:
-      /(?<![a-z0-9])(?:cnic(?:\s*(?:number|no\.?))?|shanakhti\s+card|shahkhti\s+card|qomi\s+shanakhti\s+card|identity\s+card|id\s+card(?:\s+number)?)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:شناختی\s*کارڈ|شناختی\s*کارڈ\s*نمبر|قومی\s*شناختی\s*کارڈ|شناختی)(?![\p{L}\p{N}])/giu,
+      urduRegex(String.raw`(?<![a-z0-9])(?:cnic(?:\s*(?:number|no\.?))?|shanakhti\s+card|shahkhti\s+card|qomi\s+shanakhti\s+card|identity\s+card|id\s+card(?:\s+number)?)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:شناختی\s*کارڈ(?:\s*نمبر)?|قومی\s*شناختی\s*کارڈ|شناختی|سی\s*این\s*آئی\s*سی(?:\s*نمبر)?)(?![\p{L}\p{N}])`),
   },
   {
     kind: 'card',
     regex:
-      /(?<![a-z0-9])(?:card\s*(?:number|no\.?|ka\s+number)|(?:atm|debit|credit|bank)\s+card(?:\s*(?:number|no\.?))?|bank\s+card\s+number)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:بینک\s*کارڈ\s*نمبر|کارڈ\s*نمبر|بینک\s*کارڈ|ای\s*ٹی\s*ایم\s*کارڈ|ڈیبٹ\s*کارڈ|کریڈٹ\s*کارڈ)(?![\p{L}\p{N}])/giu,
+      urduRegex(String.raw`(?<![a-z0-9])(?:card\s*(?:number|no\.?|ka\s+number)|(?:atm|debit|credit|bank)\s+card(?:\s*(?:number|no\.?))?|bank\s+card\s+number)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:بینک\s*کارڈ\s*نمبر|کارڈ\s*نمبر|بینک\s*کارڈ|ای\s*ٹی\s*ایم\s*کارڈ|ڈیبٹ\s*کارڈ|کریڈٹ\s*کارڈ)(?![\p{L}\p{N}])`),
   },
 ];
 
 // Combined verb pattern accepts either script (used inside a broader gap scan).
 const REQUEST_VERBS_ANY =
-  /(?<![a-z0-9])(?:share|send|bhej[a-z]*|bta[a-z]*|bata[a-z]*|bataye[a-z]*|provide|enter|daal[a-z]*|likh[a-z]*|type|forward|reply|confirm|verify|tasdeeq|update|de\s+do|de\s+dein|dein|den|dijiye|whatsapp|paste|submit)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:بھیجیں|بھیج\s*دیں|بھیج\s*دو|شیئر\s*کریں|شیئر|بتائیں|بتا\s*دیں|فراہم\s*کریں|درج\s*کریں|لکھیں|لکھ\s*دیں|تصدیق\s*کریں|اپ\s*ڈیٹ\s*کریں|ڈال\s*دیں|ڈال\s*دیجیے|دیں|دیجیے|بھیج\s*دیجیے|شیئر\s*کر\s*دیں)(?![\p{L}\p{N}])/giu;
+  urduRegex(String.raw`(?<![a-z0-9])(?:share|send|bhej[a-z]*|bta[a-z]*|bata[a-z]*|bataye[a-z]*|provide|enter|daal[a-z]*|likh[a-z]*|type|forward|reply|confirm|verify|tasdeeq|update|de\s+do|de\s+dein|dein|den|dijiye|whatsapp|paste|submit)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:بھیجیں|بھیج\s*دیں|بھیج\s*دو|شیئر\s*کریں|شیئر\s*کر\s*دیں|شیئر\s*کر\s*دو|شیئر|بتائیں|بتا\s*دیں|بتا\s*دو|فراہم\s*کریں|فراہم\s*کر\s*دیں|درج\s*کریں|لکھیں|لکھ\s*دیں|تصدیق\s*کریں|ویریفائی(?:\s*کریں)?|چیک\s*کریں|اپ\s*ڈیٹ\s*کریں|ڈال\s*دیں|ڈال\s*دیجیے|دیں|دیجیے|بھیج\s*دیجیے|شیئر\s*کر\s*دیں|کاپی\s*کریں)(?![\p{L}\p{N}])`);
 
 const OBJECT_TO_VERB_FILLER = new Set([
   'code', 'codes', 'number', 'numbers', 'no', 'ko', 'ka', 'ki', 'ke', 'kay', 'sath', 'saath',
   'mujhe', 'humein', 'hamein', 'please', 'bhi', 'jaldi', 'turant', 'foran', 'fauran', 'abhi',
   'is', 'ye', 'yeh', 'apna', 'apni', 'aapka', 'aapki', 'details', 'detail', 'kripya', 'kindly',
   'or', 'aur', 'ya', 'verification', 'code', 'number', 'atm', 'debit', 'credit', 'bank', 'wallet',
+  // Urdu filler words (normalized)
+  'کی', 'کا', 'کے', 'کو', 'سے', 'میں', 'پر', 'اور', 'یا', 'بھی', 'اپنا', 'اپنی', 'اپنے',
+  'براہ', 'کرم', 'برائے', 'مہربانی', 'فوری', 'ابھی', 'جلدی', 'مجھے', 'ہمیں', 'آپ', 'نمبر',
+  'کوڈ', 'کارڈ', 'تصدیق', 'برائے', 'کرم',
 ]);
 
 const VERB_TO_OBJECT_FILLER = new Set([
   'me', 'mujhe', 'humein', 'hamein', 'your', 'aapka', 'aapki', 'apna', 'apni', 'apne', 'the',
   'a', 'an', 'is', 'ye', 'yeh', 'that', 'this', 'please', 'kindly', 'ka', 'ki', 'ke', 'sath',
   'saath', 'and', 'or', 'ya', 'aur', 'jaldi', 'turant', 'foran', 'fauran', 'abhi', 'bhi', 'ko',
+  // Urdu filler words (normalized)
+  'کی', 'کا', 'کے', 'کو', 'سے', 'میں', 'پر', 'اور', 'یا', 'بھی', 'اپنا', 'اپنی', 'اپنے',
+  'براہ', 'کرم', 'فوری', 'ابھی', 'مجھے', 'ہمیں', 'آپ', 'نمبر', 'کوڈ',
 ]);
 
 /** Only short, harmless filler words may sit between request verb and object. */
@@ -438,33 +490,34 @@ function isNegatedRequest(text: string, verbStart: number, verbEnd: number): boo
   return /^\s*(?:na|mat|nahi|nahin|nai|نہ|مت|نہیں)(?![\p{L}\p{N}])/u.test(after);
 }
 
-interface RawRequest extends SensitiveRequest {
-  verbStart: number;
-  verbEnd: number;
-}
-
 /**
  * Find requests for OTP, PIN, CNIC or card number. A request needs a request
  * verb within a short filler-only window of a sensitive object, in either
  * order, and the verb must not be negated (so "never share your OTP" is clean).
  */
 export function detectSensitiveRequests(text: string): SensitiveRequest[] {
+  const { text: matchText, map } = normalizeUrduForMatchWithMap(text);
   const objects: { kind: SensitiveKind; start: number; end: number }[] = [];
   for (const { kind, regex } of SENSITIVE_OBJECTS) {
     regex.lastIndex = 0;
-    for (const match of text.matchAll(regex)) {
+    for (const match of matchText.matchAll(regex)) {
       if (match.index === undefined) continue;
       objects.push({ kind, start: match.index, end: match.index + match[0].length });
     }
   }
-  objects.sort((a, b) => a.start - b.start || b.end - a.end);
+  objects.sort((a, b) => a.start - b.start || a.end - b.end);
 
-  const requests: RawRequest[] = [];
+  interface MatchSpan {
+    kind: SensitiveKind;
+    start: number;
+    end: number;
+  }
+  const spans: MatchSpan[] = [];
 
-  // Object -> verb: "CNIC verify karein", "OTP bhejein", "card number share karein".
+  // Object -> verb: "CNIC verify karein", "OTP bhejein", "شناختی کارڈ کی تصدیق کریں".
   for (const object of objects) {
-    const windowEnd = Math.min(text.length, object.end + 36);
-    const tail = text.slice(object.end, windowEnd);
+    const windowEnd = Math.min(matchText.length, object.end + 40);
+    const tail = matchText.slice(object.end, windowEnd);
     REQUEST_VERBS_ANY.lastIndex = 0;
     const verbMatch = REQUEST_VERBS_ANY.exec(tail);
     if (!verbMatch || verbMatch.index === undefined) continue;
@@ -472,58 +525,57 @@ export function detectSensitiveRequests(text: string): SensitiveRequest[] {
     if (!gapIsFiller(gap, OBJECT_TO_VERB_FILLER)) continue;
     const verbStart = object.end + verbMatch.index;
     const verbEnd = verbStart + verbMatch[0].length;
-    if (isNegatedRequest(text, verbStart, verbEnd)) continue;
-    requests.push({
-      kind: object.kind,
-      start: object.start,
-      end: verbEnd,
-      snippet: text.slice(object.start, verbEnd).trim(),
-      verbStart,
-      verbEnd,
-      matched: text.slice(object.start, verbEnd).trim(),
-    });
+    if (isNegatedRequest(matchText, verbStart, verbEnd)) continue;
+    spans.push({ kind: object.kind, start: object.start, end: verbEnd });
   }
 
-  // Verb -> object: "share your OTP", "send me the OTP", "verify your CNIC".
+  // Verb -> object: "share your OTP", "send me the OTP", "اپنا OTP بھیجیں".
   REQUEST_VERBS_ANY.lastIndex = 0;
-  for (const verb of text.matchAll(REQUEST_VERBS_ANY)) {
+  for (const verb of matchText.matchAll(REQUEST_VERBS_ANY)) {
     if (verb.index === undefined) continue;
     const verbStart = verb.index;
     const verbEnd = verbStart + verb[0].length;
-    if (isNegatedRequest(text, verbStart, verbEnd)) continue;
-    // Only consider objects that start after this verb and within 40 chars.
+    if (isNegatedRequest(matchText, verbStart, verbEnd)) continue;
     for (const object of objects) {
       if (object.start < verbEnd) continue;
-      const gap = text.slice(verbEnd, object.start);
-      if (gap.length > 40) break;
+      const gap = matchText.slice(verbEnd, object.start);
+      if (gap.length > 44) break;
       if (!gapIsFiller(gap, VERB_TO_OBJECT_FILLER)) continue;
-      requests.push({
-        kind: object.kind,
-        start: verbStart,
-        end: object.end,
-        snippet: text.slice(verbStart, object.end).trim(),
-        verbStart,
-        verbEnd,
-        matched: text.slice(verbStart, object.end).trim(),
-      });
+      spans.push({ kind: object.kind, start: verbStart, end: object.end });
       break;
     }
   }
 
   // Deduplicate overlapping matches of the same kind, preferring the longer snippet.
-  requests.sort((a, b) => a.start - b.start || b.end - a.end);
-  const chosen: RawRequest[] = [];
-  for (const request of requests) {
+  spans.sort((a, b) => a.start - b.start || a.end - b.end);
+  const chosen: MatchSpan[] = [];
+  for (const span of spans) {
     const duplicate = chosen.some(
-      (other) =>
-        other.kind === request.kind && request.start < other.end && request.end > other.start,
+      (other) => other.kind === span.kind && span.start < other.end && span.end > other.start,
     );
-    if (!duplicate) chosen.push(request);
+    if (!duplicate) chosen.push(span);
   }
-  return chosen.map(({ verbStart: _s, verbEnd: _e, ...rest }) => {
-    void _s;
-    void _e;
-    return rest;
+
+  const mapSpan = (start: number, end: number): { start: number; end: number } => {
+    if (end <= start) {
+      const point = map[start] ?? text.length;
+      return { start: point, end: point };
+    }
+    const rawStart = map[start] ?? text.length;
+    const rawLast = map[end - 1] ?? rawStart;
+    return { start: rawStart, end: rawLast + 1 };
+  };
+
+  return chosen.map((span) => {
+    const mapped = mapSpan(span.start, span.end);
+    const snippet = text.slice(mapped.start, mapped.end).trim();
+    return {
+      kind: span.kind,
+      start: mapped.start,
+      end: mapped.end,
+      snippet,
+      matched: snippet,
+    };
   });
 }
 

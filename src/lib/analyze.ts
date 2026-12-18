@@ -5,6 +5,7 @@ import {
   detectDomainSignals,
   detectLureLanguage,
   detectSensitiveRequests,
+  SENSITIVE_OBJECT_TERMS,
   type SensitiveRequest,
 } from './detect';
 import {
@@ -149,9 +150,12 @@ function pk002Draft(
   primaryLink: string | null,
 ): DraftFinding | null {
   const hasOtpPin = requests.some((request) => request.kind === 'otp' || request.kind === 'pin');
+  // Sensitive object names (CNIC / OTP / PIN) live in the documented Urdu term
+  // array, but only real urgency phrases count as lure language here.
+  const realLures = lures.filter((lure) => !SENSITIVE_OBJECT_TERMS.has(lure.term));
 
-  if (lures.length > 0 && (hasLink || requests.length > 0)) {
-    const lureRaws = lures.map((lure) => lure.raw);
+  if (realLures.length > 0 && (hasLink || requests.length > 0)) {
+    const lureRaws = realLures.map((lure) => lure.raw);
     const reqSnippets = requests.map((request) => request.snippet);
     const parts: string[] = [`Lure/urgency: ${quoteList(lureRaws)}`];
     if (hasLink && primaryLink) parts.push(`link: "${primaryLink}"`);
@@ -172,7 +176,7 @@ function pk002Draft(
     };
   }
 
-  if (requests.length > 0 && hasOtpPin && lures.length === 0) {
+  if (requests.length > 0 && hasOtpPin && realLures.length === 0) {
     const snippets = requests.map((request) => request.snippet);
     return {
       ruleId: 'PK-002',
