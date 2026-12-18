@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AnalysisResult, Language } from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
 import { copyText } from '../lib/clipboard';
-import { buildShareText, createShareCardBlob } from '../lib/shareCard';
+import { buildForwardText, buildShareText, createShareCardBlob } from '../lib/shareCard';
 import {
   CheckIcon,
   CloseIcon,
@@ -90,6 +90,24 @@ export function ShareModal({ result, lang, ui, onClose }: ShareModalProps) {
   const handleCopySummary = async () => {
     const ok = await copyText(buildShareText(result, lang));
     setStatus(ok ? ui.copied : ui.copyFailed);
+  };
+
+  const handleForward = async () => {
+    const text = buildForwardText(result);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'MHZALY verdict', text });
+        setStatus(null);
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          setStatus(ui.shareCancelled);
+          return;
+        }
+      }
+    }
+    const ok = await copyText(text);
+    setStatus(ok ? ui.forwardCopied : ui.copyFailed);
   };
 
   /**
@@ -208,6 +226,15 @@ export function ShareModal({ result, lang, ui, onClose }: ShareModalProps) {
             {ui.downloadPng}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => void handleForward()}
+          className={`focus-ring mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-accent/35 bg-accent/[0.07] px-3 py-2.5 text-[11px] font-bold text-accent transition-colors hover:bg-accent/[0.13] ${urduClass} ${lang === 'urdu' ? 'text-sm' : ''}`}
+        >
+          <ShareIcon size={13} />
+          {ui.forwardFamily}
+        </button>
 
         <button
           type="button"

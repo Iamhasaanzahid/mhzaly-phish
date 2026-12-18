@@ -56,6 +56,23 @@ export function buildShareText(result: AnalysisResult, lang: Language): string {
 }
 
 /**
+ * Pre-written "Forward to family" text: Roman Urdu advice line + verdict,
+ * defanged indicators and the MHZALY site URL.
+ */
+export function buildForwardText(result: AnalysisResult): string {
+  const verdict = `${result.verdict} (${result.score}/100)`;
+  const romanLine = defangText(oneLine(`MHZALY check: ${verdict}. ${result.advice.roman}`));
+  const lines = [romanLine];
+  if (result.indicators.length > 0) {
+    const shown = result.indicators.slice(0, 4).map((indicator) => defangIndicator(indicator));
+    const extra = result.indicators.length > 4 ? ` (+${result.indicators.length - 4} more)` : '';
+    lines.push(`Indicators (defanged): ${shown.join(', ')}${extra}`);
+  }
+  lines.push(`Khud check karein: https://${SHARE_CARD_SITE}`);
+  return lines.join('\n');
+}
+
+/**
  * Wrap text to maxWidth using the current ctx font; returns at most maxLines
  * with ellipsis. Very long unbroken tokens (URLs, IDs) are hard-broken so a
  * single word can never overflow the card.

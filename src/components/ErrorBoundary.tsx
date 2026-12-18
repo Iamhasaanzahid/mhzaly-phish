@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render(): ReactNode {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="flex min-h-dvh items-center justify-center px-4 py-10">
+      <div className="flex min-h-svh items-center justify-center px-4 py-10">
         <div
           role="alert"
           className="card w-full max-w-[560px] p-5 text-center sm:p-7"

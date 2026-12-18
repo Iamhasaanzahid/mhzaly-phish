@@ -66,6 +66,7 @@ export interface UiStrings {
   heroNoAccount: string;
   checkerTitle: string;
   checkerHelp: string;
+  valueStrip: string;
   maxBadge: string;
   checkingBadge: string;
   textareaLabel: string;
@@ -79,6 +80,9 @@ export interface UiStrings {
   tooLongError: string;
   genericError: string;
   clearInput: string;
+  pasteClipboard: string;
+  pasteDenied: string;
+  pasteEmpty: string;
   safeGuarantee: string;
   showDemo: string;
   demoHint: string;
@@ -153,6 +157,8 @@ export interface UiStrings {
   reportButton: string;
   reportCopied: string;
   reportCopyFailed: string;
+  forwardFamily: string;
+  forwardCopied: string;
   shareTitle: string;
   shareCardAlt: string;
   downloadPng: string;
@@ -263,6 +269,7 @@ export const UI: Record<Language, UiStrings> = {
     heroNoAccount: 'No account needed',
     checkerTitle: 'Kya check karna hai?',
     checkerHelp: 'SMS, WhatsApp message, link, domain ya log paste karein.',
+    valueStrip: 'Link, SMS ya domain paste karein. 10 second mein jawab.',
     maxBadge: '8 KB max',
     checkingBadge: 'Checking',
     textareaLabel: 'Paste a suspicious SMS, WhatsApp message, link, domain or log',
@@ -275,6 +282,9 @@ export const UI: Record<Language, UiStrings> = {
     emptyError: 'Pehle kuch paste karein',
     tooLongError: 'Text 8000 huroof se zyada hai, chhota karein',
     clearInput: 'Text saaf karein',
+    pasteClipboard: 'Clipboard se paste karein',
+    pasteDenied: 'Clipboard permission nahi mili. Manually paste karein (Ctrl+V).',
+    pasteEmpty: 'Clipboard khali hai.',
     safeGuarantee: 'Yeh guarantee nahi hai. Phir bhi OTP, PIN ya CNIC kisi ko na dein.',
     showDemo: 'Show me a trap',
     demoHint: 'Scripted demo with simulated lookups — every finding is labelled SIMULATED.',
@@ -371,6 +381,8 @@ export const UI: Record<Language, UiStrings> = {
     reportButton: 'Report banayein',
     reportCopied: 'Copied',
     reportCopyFailed: 'Copy nahi hua',
+    forwardFamily: 'Forward to family',
+    forwardCopied: 'Forward text copied',
     shareTitle: 'Share this verdict',
     shareCardAlt: 'MHZALY verdict card with score, reasons and advice',
     downloadPng: 'Download PNG',
@@ -442,6 +454,7 @@ export const UI: Record<Language, UiStrings> = {
     heroNoAccount: 'No account needed',
     checkerTitle: 'What do you want to check?',
     checkerHelp: 'Paste an SMS, WhatsApp message, link, domain or log.',
+    valueStrip: 'Paste a link, SMS or domain. Answer in 10 seconds.',
     maxBadge: '8 KB max',
     checkingBadge: 'Checking',
     textareaLabel: 'Paste a suspicious SMS, WhatsApp message, link, domain or log',
@@ -454,6 +467,9 @@ export const UI: Record<Language, UiStrings> = {
     emptyError: 'Paste something first',
     tooLongError: 'Text is longer than 8000 characters, please shorten it',
     clearInput: 'Clear text',
+    pasteClipboard: 'Paste from clipboard',
+    pasteDenied: 'Clipboard permission not available. Paste manually (Ctrl+V).',
+    pasteEmpty: 'Clipboard is empty.',
     safeGuarantee: 'This is not a guarantee. Still, never give your OTP, PIN or CNIC to anyone.',
     showDemo: 'Show me a trap',
     demoHint: 'Scripted demo with simulated lookups — every finding is labelled SIMULATED.',
@@ -550,6 +566,8 @@ export const UI: Record<Language, UiStrings> = {
     reportButton: 'Make report',
     reportCopied: 'Copied',
     reportCopyFailed: 'Copy failed',
+    forwardFamily: 'Forward to family',
+    forwardCopied: 'Forward text copied',
     shareTitle: 'Share this verdict',
     shareCardAlt: 'MHZALY verdict card with score, reasons and advice',
     downloadPng: 'Download PNG',
@@ -621,6 +639,7 @@ export const UI: Record<Language, UiStrings> = {
     heroNoAccount: 'اکاؤنٹ کی ضرورت نہیں',
     checkerTitle: 'کیا چیک کرنا ہے؟',
     checkerHelp: 'SMS، واٹس ایپ پیغام، لنک، ڈومین یا لاگ پیسٹ کریں۔',
+    valueStrip: 'لنک، SMS یا ڈومین پیسٹ کریں۔ 10 سیکنڈ میں جواب۔',
     maxBadge: '8 KB زیادہ سے زیادہ',
     checkingBadge: 'چیک ہو رہا ہے',
     textareaLabel: 'مشکوک SMS، واٹس ایپ پیغام، لنک، ڈومین یا لاگ پیسٹ کریں',
@@ -633,6 +652,9 @@ export const UI: Record<Language, UiStrings> = {
     emptyError: 'پہلے کچھ پیسٹ کریں',
     tooLongError: 'متن 8000 حروف سے زیادہ ہے، اسے چھوٹا کریں',
     clearInput: 'متن صاف کریں',
+    pasteClipboard: 'کلپ بورڈ سے پیسٹ کریں',
+    pasteDenied: 'کلپ بورڈ کی اجازت نہیں ملی۔ خود پیسٹ کریں (Ctrl+V)۔',
+    pasteEmpty: 'کلپ بورڈ خالی ہے۔',
     safeGuarantee: 'یہ ضمانت نہیں ہے۔ پھر بھی OTP، PIN یا شناختی کارڈ کسی کو نہ دیں۔',
     showDemo: 'Show me a trap',
     demoHint: 'نقلی ڈیمو — ہر نتیجہ SIMULATED کے لیبل کے ساتھ ہے۔',
@@ -728,6 +750,8 @@ export const UI: Record<Language, UiStrings> = {
     reportButton: 'رپورٹ بنائیں',
     reportCopied: 'کاپی ہو گیا',
     reportCopyFailed: 'کاپی نہیں ہوا',
+    forwardFamily: 'گھر والوں کو بھیجیں',
+    forwardCopied: 'آگے بھیجنے کا متن کاپی ہو گیا',
     shareTitle: 'یہ فیصلہ شیئر کریں',
     shareCardAlt: 'MHZALY فیصلہ کارڈ جس میں اسکور، وجوہات اور مشورہ ہے',
     downloadPng: 'PNG ڈاؤن لوڈ کریں',

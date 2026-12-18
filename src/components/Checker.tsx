@@ -1,10 +1,10 @@
-import type { FormEvent, KeyboardEvent, RefObject } from 'react';
+import { useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import type { AnalysisResult, Language } from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
 import { localized } from '../lib/i18n';
 import { MAX_INPUT_BYTES, MAX_INPUT_CHARS, countCharacters, utf8ByteLength } from '../lib/text';
 import { SAMPLE_INPUTS, type SampleInput } from '../lib/samples';
-import { AlertIcon, CloseIcon, LockIcon, RadarIcon, SearchIcon } from './Icons';
+import { AlertIcon, ClipboardIcon, CloseIcon, LockIcon, RadarIcon, SearchIcon } from './Icons';
 import { ResultCard } from './ResultCard';
 import { LoadingSkeleton } from './LoadingSkeleton';
 
@@ -50,6 +50,30 @@ export function Checker({
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
   const shownError = overChars ? ui.tooLongError : error;
+  const [pasteNotice, setPasteNotice] = useState<'idle' | 'denied' | 'empty'>('idle');
+
+  const handlePaste = async () => {
+    setPasteNotice('idle');
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+        setPasteNotice('denied');
+        return;
+      }
+      const clip = await navigator.clipboard.readText();
+      if (!clip || !clip.trim()) {
+        setPasteNotice('empty');
+        return;
+      }
+      setText(clip);
+    } catch {
+      setPasteNotice('denied');
+    }
+  };
+
+  const handleTextChange = (value: string) => {
+    if (pasteNotice !== 'idle') setPasteNotice('idle');
+    setText(value);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -99,7 +123,7 @@ export function Checker({
             <textarea
               id="suspicious-input"
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => handleTextChange(event.target.value)}
               onKeyDown={handleKeyDown}
               rows={4}
               spellCheck={false}
@@ -110,7 +134,7 @@ export function Checker({
               aria-describedby="input-help input-count"
               aria-invalid={overChars || undefined}
               placeholder={ui.placeholder}
-              className={`min-h-[140px] w-full resize-y rounded-xl border bg-ink px-3.5 py-3 pe-12 font-sans text-base leading-relaxed text-white outline-none transition-colors placeholder:text-muted/70 focus:border-accent/70 focus:ring-1 focus:ring-accent/30 ${
+              className={`min-h-[140px] w-full resize-y rounded-xl border bg-ink px-3.5 py-3 pe-12 font-sans text-base leading-relaxed text-white outline-none transition-colors placeholder:text-muted focus:border-accent/70 focus:ring-1 focus:ring-accent/30 ${
                 overChars ? 'border-dangerous/60' : 'border-white/10'
               }`}
             />
@@ -125,6 +149,29 @@ export function Checker({
                 <CloseIcon size={16} />
               </button>
             )}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <button
+              type="button"
+              onClick={() => void handlePaste()}
+              className={`focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 text-[11px] font-semibold text-mist transition-colors hover:border-accent/40 hover:text-accent ${urduClass}`}
+            >
+              <ClipboardIcon size={13} className="shrink-0" />
+              {ui.pasteClipboard}
+            </button>
+            <span
+              aria-live="polite"
+              className={`text-[10px] leading-snug ${
+                pasteNotice === 'denied' ? 'text-suspicious' : 'text-muted'
+              } ${urduClass} ${urdu ? 'text-[11px] leading-loose' : ''}`}
+            >
+              {pasteNotice === 'denied'
+                ? ui.pasteDenied
+                : pasteNotice === 'empty'
+                  ? ui.pasteEmpty
+                  : ''}
+            </span>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

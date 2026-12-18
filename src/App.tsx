@@ -72,13 +72,17 @@ export default function App() {
       setStatus('done');
       setHistory((previous) => addHistoryEntry(previous, analysis));
       window.setTimeout(() => {
-        if (typeof window.matchMedia !== 'function') return;
-        if (!window.matchMedia('(max-width: 639px)').matches) return;
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        resultRef.current?.scrollIntoView?.({
+        if (seq !== requestSeq.current) return;
+        const node = resultRef.current;
+        if (!node) return;
+        const reduceMotion =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        node.scrollIntoView?.({
           behavior: reduceMotion ? 'auto' : 'smooth',
           block: 'start',
         });
+        node.focus?.({ preventScroll: true });
       }, 80);
     } catch {
       if (seq !== requestSeq.current) return;
@@ -131,9 +135,11 @@ export default function App() {
 
   const activeSample = sampleId ? SAMPLE_INPUTS.find((sample) => sample.id === sampleId) ?? null : null;
   const sampleLabel = activeSample ? localizedSample(activeSample, lang) : null;
+  const showValueStrip =
+    view === 'check' && !result && !error && status !== 'loading' && text.trim().length === 0;
 
   return (
-    <div className="flex min-h-dvh flex-col pb-2" dir={meta.dir} lang={meta.htmlLang}>
+    <div className="flex min-h-svh flex-col pb-2" dir={meta.dir} lang={meta.htmlLang}>
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
@@ -145,6 +151,18 @@ export default function App() {
         historyCount={history.length}
         ui={ui}
       />
+
+      {showValueStrip && (
+        <div className="mx-auto w-full max-w-[560px] px-4 pt-3">
+          <p
+            className={`flex items-center justify-center rounded-xl border border-accent/15 bg-accent/[0.04] px-2.5 py-2 text-center text-[10px] font-medium leading-snug text-mist sm:text-[11px] ${
+              lang === 'urdu' ? 'font-urdu text-[11px] leading-relaxed' : ''
+            }`}
+          >
+            {ui.valueStrip}
+          </p>
+        </div>
+      )}
 
       <main id="main-content" className="mx-auto w-full max-w-[560px] flex-1 px-4 pb-6 pt-4">
         {view === 'check' && (
