@@ -1,4 +1,7 @@
-export function LoadingSkeleton() {
+import type { Language } from '../lib/types';
+import type { UiStrings } from '../lib/i18n';
+
+export function LoadingSkeleton({ lang, ui }: { lang: Language; ui: UiStrings }) {
   return (
     <div className="card mt-6 overflow-hidden" aria-live="polite" aria-busy="true">
       <div className="h-1 w-full bg-accent/70" />
@@ -15,13 +18,14 @@ export function LoadingSkeleton() {
           <div className="h-16 rounded-xl skeleton" />
           <div className="h-16 rounded-xl skeleton" />
         </div>
-        <div className="mt-6 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
-          <span className="h-1.5 w-1.5 animate-pulseSoft rounded-full bg-accent" aria-hidden="true" />
-          Rules chal rahe hain · live DNS check ho raha hai…
+        <div className="mt-6 flex items-center gap-2">
+          <span className="h-1.5 w-1.5 shrink-0 animate-pulseSoft rounded-full bg-accent" aria-hidden="true" />
+          <p className={`font-mono text-[10px] uppercase tracking-[0.14em] text-accent ${lang === 'urdu' ? 'font-urdu text-xs' : ''}`}>
+            {ui.loadingTitle}
+          </p>
         </div>
-        <p className="mt-2 text-xs text-muted">
-          Aam taur par 10 second se kam. DNS timeout par hum “check unavailable” dikhate hain, guess
-          nahi karte.
+        <p className={`mt-2 text-xs leading-relaxed text-muted ${lang === 'urdu' ? 'font-urdu' : ''}`}>
+          {ui.loadingSub}
         </p>
       </div>
     </div>

@@ -162,7 +162,7 @@ function pk001Draft(
     reasons: {
       roman: `"${hit.token}" ${hit.brand} brand jaisa lagta hai (official domain: ${hit.officialDomain}). Ye unki official domain nahi hai.`,
       en: `"${hit.token}" looks like the brand "${hit.brand}" (official domain: ${hit.officialDomain}). This is not their official domain.`,
-      ur: `"${hit.token}" برانڈ "${hit.brand}" جیسا لگتا ہے (آفیشل ڈومین: ${hit.officialDomain})۔ یہ ان کا آفیشل ڈومین نہیں ہے۔`,
+      ur: `"${hit.token}" برانڈ "${hit.brand}" جیسا لگتا ہے۔ آفیشل ڈومین ${hit.officialDomain} ہے، یہ وہ نہیں ہے۔`,
     },
   };
 }
@@ -327,7 +327,7 @@ function domainReasons(signal: ReturnType<typeof detectDomainSignals>[number]): 
       return {
         roman: `TLD ".${signal.tld}" aksar phishing mein use hota hai.`,
         en: `The ".${signal.tld}" TLD is commonly abused in phishing.`,
-        ur: `".${signal.tld}" ٹی ایل ڈی اکثر فشنگ میں استعمال ہوتی ہے۔`,
+        ur: `مشکوک TLD (${signal.tld}) اکثر فشنگ میں استعمال ہوتی ہے۔`,
       };
   }
 }

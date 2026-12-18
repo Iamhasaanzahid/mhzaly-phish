@@ -18,7 +18,7 @@ export default {
       fontFamily: {
         sans: ['"Space Grotesk"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-        urdu: ['"Noto Nastaliq Urdu"', '"Jameel Noori Nastaleeq"', 'serif'],
+        urdu: ['"Noto Nastaliq Urdu"', '"Jameel Noori Nastaleeq"', '"Space Grotesk"', 'serif'],
       },
       boxShadow: {
         glow: '0 0 0 1px rgba(0,240,255,0.18), 0 18px 60px -24px rgba(0,240,255,0.35)',

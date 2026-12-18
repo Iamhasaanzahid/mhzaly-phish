@@ -108,10 +108,14 @@ textarea::placeholder {
 }
 
 .urdu {
-  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Space Grotesk', serif;
   direction: rtl;
   text-align: right;
   line-height: 2.15;
+}
+
+.font-urdu {
+  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Space Grotesk', sans-serif;
 }
 
 .tabular {
@@ -191,17 +195,23 @@ textarea:focus-visible,
 
 .skip-link {
   position: absolute;
-  left: -9999px;
+  inset-inline-start: 0;
   top: 0;
   z-index: 100;
+  transform: translateY(-130%);
+  opacity: 0;
+  pointer-events: none;
   background: var(--accent);
   color: var(--ink);
   padding: 0.65rem 1rem;
   border-radius: 0 0 0.75rem 0;
   font-weight: 700;
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
 .skip-link:focus {
-  left: 0;
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -84,3 +84,17 @@ export const PRIVACY_NOTE =
 
 export const PITCH =
   'Pakistanis get fake JazzCash, Easypaisa, bank and NADRA messages every day. Paste it, and MHZALY tells you in 10 seconds if it is a trap, and why.';
+
+export const CATEGORY_COLORS: Record<
+  'brand' | 'lure' | 'shortener' | 'domain' | 'url' | 'dns' | 'correlation' | 'observation',
+  string
+> = {
+  brand: '#00F0FF',
+  lure: '#F59E0B',
+  shortener: '#A78BFA',
+  domain: '#60A5FA',
+  url: '#F472B6',
+  dns: '#34D399',
+  correlation: '#FB923C',
+  observation: '#64748B',
+};

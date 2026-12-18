@@ -1,0 +1,42 @@
+import type { Language } from '../lib/types';
+import { LANGUAGE_META, LANGUAGE_ORDER } from '../lib/i18n';
+
+interface LanguageToggleProps {
+  lang: Language;
+  onChange: (language: Language) => void;
+  label: string;
+}
+
+export function LanguageToggle({ lang, onChange, label }: LanguageToggleProps) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.03] p-0.5"
+    >
+      {LANGUAGE_ORDER.map((code) => {
+        const meta = LANGUAGE_META[code];
+        const active = code === lang;
+        return (
+          <button
+            key={code}
+            type="button"
+            lang={meta.htmlLang}
+            aria-label={meta.label}
+            aria-pressed={active}
+            onClick={() => onChange(code)}
+            className={`focus-ring rounded-full px-2.5 py-1 text-[10px] leading-none transition-colors ${
+              code === 'urdu' ? 'font-urdu text-[11px]' : 'font-mono'
+            } ${
+              active
+                ? 'bg-accent font-bold text-ink'
+                : 'text-mist hover:bg-white/[0.05] hover:text-white'
+            }`}
+          >
+            {meta.short}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

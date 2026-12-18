@@ -1,20 +1,26 @@
-import { PRIVACY_NOTE } from '../lib/copy';
+import type { Language } from '../lib/types';
+import type { UiStrings } from '../lib/i18n';
 
-export function Footer() {
+interface FooterProps {
+  lang: Language;
+  ui: UiStrings;
+}
+
+export function Footer({ lang, ui }: FooterProps) {
+  const urduClass = lang === 'urdu' ? 'font-urdu' : '';
   return (
     <footer className="mt-12 border-t border-white/[0.06] pb-10 pt-7">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-            Built for Banao Express
+            {ui.builtFor}
           </p>
-          <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted">
-            {PRIVACY_NOTE} MHZALY is a heuristic checker, not a guarantee. False positives and
-            false negatives are possible.
+          <p className={`mt-1.5 max-w-xl text-xs leading-relaxed text-muted ${urduClass}`}>
+            {ui.footerNote}
           </p>
         </div>
-        <p className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-          MHZALY · Made in Pakistan
+        <p className={`shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-muted ${urduClass}`}>
+          {ui.madeIn}
         </p>
       </div>
     </footer>
