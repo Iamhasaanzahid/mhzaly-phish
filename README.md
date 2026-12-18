@@ -140,6 +140,8 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 
 ## Final verification (2026-12-18)
 
+Mobile check: performed manually by the author on a real Android phone (Brave browser) on 19 December 2026.
+
 ### Commands & results
 
 - `npx tsc --noEmit` — clean.
