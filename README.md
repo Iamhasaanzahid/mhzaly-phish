@@ -5,7 +5,7 @@
 Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank and NADRA messages are the everyday attack.
 
 - **Live:** https://mhzaly-phish.pages.dev
-- **Pages project:** `mhzaly-phish` (the unrelated shop-manager app on https://mhzaly.pages.dev was restored and left untouched)
+- **Pages project:** `mhzaly-phish`
 - **Built for Banao Express**
 - **No login. No analytics. No server-side text storage.**
 
@@ -51,7 +51,7 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 - **Evidence graph** (`src/lib/graph.ts`, `src/components/EvidenceGraph.tsx`): four fixed SVG columns — Input → Rules → Live signals → Verdict. Node rectangles never overlap and stay inside the viewBox; edges always move forward in column order. Clicking a node (or pressing Enter/Space) highlights its full path (ancestors + descendants) and dims the rest; verdict/input highlight everything. Zoom buttons (44 px, 60–200% clamped), reset, and pointer drag-to-pan. Node text is defanged and clipped so long URLs cannot overflow.
 - **Markdown report** (`src/lib/report.ts`): "Copy Markdown report" in the evidence panel. Contains verdict, score, headline, reasons, "Kya karein", full rule ledger, DNS, RDAP, indicators and footer. Every URL/domain/IP/indicator/evidence snippet is defanged, angle brackets are neutralised, and every non-empty line starts with a provenance tag: `[LIVE SIGNAL]`, `[RULE MATCH]` or `[SIMULATED]`. A simulated demo report tags every line `[SIMULATED]`.
 - **"Show me a trap" simulated demo**: fully offline and deterministic (`DEMO_OPTIONS` injects scripted DNS/RDAP and marks every finding/result `SIMULATED` in purple). Verdict: DANGEROUS 80 via `PK-001`, `PK-002`, `DNS-001`, `COR-001`.
-- **Domain move**: this app now deploys to `https://mhzaly-phish.pages.dev`; the previous deployment of the unrelated shop-manager app on `mhzaly.pages.dev` was restored.
+- **Live deployment**: https://mhzaly-phish.pages.dev
 
 ## What the five upgrades add (final)
 
@@ -151,7 +151,6 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 - Live headers (curl): HTTP 200; CSP `default-src 'self'; connect-src 'self' https://cloudflare-dns.com https://dns.google; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'`; `x-content-type-options: nosniff`; `referrer-policy: no-referrer`; `/api/rdap?domain=google.com` → HTTP 200 `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`.
 - Live headless-Chrome CDP audit at 360×640 (https://mhzaly-phish.pages.dev): `scrollWidth = 360` (no horizontal overflow), header **56 px**, textarea **140 px**, submit **52 px**, paste button **44 px**, value strip exact text with no overflow; clipboard paste succeeds and denial notice appears; after check focus is on the `.verdict-reveal` card (`tabindex="-1"`), `scrollY = 582`, `animationName = verdict-reveal` / `0.2s`; reduced motion gives `animationName = none` / `0s`; 360×400 keyboard-sized viewport still has no horizontal overflow; contrast sweep of 60 visible text nodes **0 failures**, placeholder **6.46:1**; `Forward to family` copies defanged Roman Urdu text ending `Khud check karein: https://mhzaly-phish.pages.dev`; console/exceptions/network failures empty.
 - Live offline CDP audit: service worker active with scope `/`, cache `mhzaly-shell-c1335b219294` holds 13 shell entries; offline reload boots the app; local rules still return `DANGEROUS 70/100` with DNS-ERR and `Check unavailable` for DNS + RDAP; console/CSP errors empty.
-- `mhzaly.pages.dev` still serves the unrelated `mhzaly — Shop Manager for Mobile, Mart & Pharmacy` site.
 
 ### Fixture self-audit (28 checks, 28 PASS, 0 FAIL)
 
@@ -196,7 +195,7 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 | Upgrade 4 | Manifest/icons/CSP, versioned SW precache, API bypass, network-first navigation, update toast, offline DNS/RDAP honesty | `check-pwa.mjs` 8/8, `upgrade4.test.tsx` (3 tests), live offline CDP | **PASS** |
 | Upgrade 5 | Clipboard paste + denial, value strip, scroll/focus, 200 ms reveal + reduced motion, Forward to family, 360 px keyboard layout, AA contrast | `upgrade5.test.tsx` (8 tests), live CDP 360/400 checks | **PASS** |
 | Tiers 1–3 | Exact UI/copy, 8 KB cap, scoring/verdict bands, share card 1080×1350, evidence graph, Markdown report, simulated demo | `ui`, `tier2`, `tier3`, `evidenceGraph`, `rules`, `analyze`, `fixtures`, `edge` tests | **PASS** |
-| Deploy | Live site HTTP 200, headers/assets, PWA assets, existing `mhzaly.pages.dev` untouched | curl + CDP live checks | **PASS** |
+| Deploy | Live site HTTP 200, headers/assets, PWA assets | curl + CDP live checks | **PASS** |
 
 ### Checklist
 
@@ -210,7 +209,7 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 - [x] Markdown report: defanged indicators/evidence, provenance tag on every non-empty line.
 - [x] PWA manifest, 192/512 icons, service worker cache/versioning, offline honesty, update toast, strict CSP with `worker-src 'self'`, `manifest-src 'self'`.
 - [x] Clipboard paste, empty-state strip, verdict focus/scroll, 200 ms reveal with reduced motion, Forward to family text, 360 px keyboard layout, AA contrast audit.
-- [x] Live production verified; `mhzaly.pages.dev` still serves the unrelated shop-manager app.
+- [x] Live production verified at https://mhzaly-phish.pages.dev.
 - [x] README updated with live URL, PWA install steps, current test count, real bundle sizes and rule point values.
 - [ ] Automated Lighthouse scores (not run — see limitations below).
 
