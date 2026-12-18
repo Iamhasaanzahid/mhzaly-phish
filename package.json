@@ -9,7 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "deploy": "npm run build && npx wrangler pages deploy dist --project-name mhzaly"
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name mhzaly-phish --branch main"
   },
   "dependencies": {
     "react": "^18.3.1",
