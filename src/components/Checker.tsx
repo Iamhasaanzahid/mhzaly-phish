@@ -87,9 +87,18 @@ export function Checker({
     }
   };
 
+  const showResultPane = loading || Boolean(result);
+
   return (
     <section id="checker" className="scroll-mt-24" aria-labelledby="checker-heading">
-      <div className="card overflow-hidden">
+      <div
+        className={
+          showResultPane
+            ? 'grid gap-0 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:items-start lg:gap-6'
+            : 'mx-auto max-w-2xl'
+        }
+      >
+        <div className="card overflow-hidden">
         <form onSubmit={submit} className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -274,18 +283,23 @@ export function Checker({
             <span>{ui.privacyNote}</span>
           </p>
         </form>
-      </div>
+        </div>
 
-      {loading && <LoadingSkeleton lang={lang} ui={ui} />}
-      {!loading && result && (
-        <ResultCard
-          result={result}
-          sampleLabel={sampleLabel}
-          resultRef={resultRef}
-          lang={lang}
-          ui={ui}
-        />
-      )}
+        {showResultPane && (
+          <div className="min-w-0">
+            {loading && <LoadingSkeleton lang={lang} ui={ui} />}
+            {!loading && result && (
+              <ResultCard
+                result={result}
+                sampleLabel={sampleLabel}
+                resultRef={resultRef}
+                lang={lang}
+                ui={ui}
+              />
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

@@ -26,7 +26,7 @@ export function Header({ lang, onLanguageChange, view, onViewChange, historyCoun
   return (
     <>
       <header className="sticky top-0 z-40 h-14 border-b border-white/[0.06] bg-ink/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-[560px] items-center justify-between gap-2 px-4">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => onViewChange('check')}
@@ -41,7 +41,7 @@ export function Header({ lang, onLanguageChange, view, onViewChange, historyCoun
 
       {/* Navigation sits outside the 56px header so the header stays exact. */}
       <nav aria-label="Main" className="border-b border-white/[0.06] bg-ink/70">
-        <div className="no-scrollbar mx-auto flex w-full max-w-[560px] items-center gap-1 overflow-x-auto px-4 py-1">
+        <div className="no-scrollbar mx-auto flex w-full max-w-6xl items-center gap-1 overflow-x-auto px-4 py-1 sm:px-6 lg:px-8">
           {navItems.map((item) => {
             const active = view === item.view;
             return (

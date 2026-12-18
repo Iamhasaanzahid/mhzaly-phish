@@ -1,4 +1,10 @@
-import { AI_CONSENT_STORAGE_KEY, sanitizeAiOutput, type AiExplainRequest } from './ai';
+import {
+  AI_CONSENT_STORAGE_KEY,
+  AI_MAX_ANSWER_CHARS,
+  sanitizeAiOutput,
+  type AiAskRequest,
+  type AiExplainRequest,
+} from './ai';
 import { getBrowserStorage, readStorage, writeStorage } from './storage';
 
 let statusCache: Promise<boolean> | null = null;
@@ -66,6 +72,40 @@ export async function requestAiExplanation(
     const explanation = sanitizeAiOutput(record.explanation);
     if (!explanation) return { ok: false };
     return { ok: true, explanation };
+  } catch {
+    return { ok: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export type AiAskResult = { ok: true; answer: string } | { ok: false };
+
+/** POST a follow-up question plus the same structured findings payload. */
+export async function requestAiAnswer(
+  payload: AiExplainRequest,
+  question: string,
+  fetcher: typeof fetch = fetch,
+  timeoutMs = 10_000,
+): Promise<AiAskResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const body: AiAskRequest = { ...payload, question };
+    const response = await fetcher('/api/ask', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok) return { ok: false };
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object') return { ok: false };
+    const record = data as { status?: unknown; answer?: unknown };
+    if (record.status !== 'ok' || typeof record.answer !== 'string') return { ok: false };
+    const answer = sanitizeAiOutput(record.answer, AI_MAX_ANSWER_CHARS);
+    if (!answer) return { ok: false };
+    return { ok: true, answer };
   } catch {
     return { ok: false };
   } finally {

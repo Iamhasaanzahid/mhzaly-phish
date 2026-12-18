@@ -106,3 +106,14 @@ export function clearHistory(storage: StorageLike | null = getBrowserStorage()):
   removeStorage(storage, HISTORY_KEY);
   return [];
 }
+
+export function removeHistoryEntry(
+  entries: HistoryEntry[],
+  id: string,
+  createdAt: string,
+  storage: StorageLike | null = getBrowserStorage(),
+): HistoryEntry[] {
+  const next = entries.filter((entry) => !(entry.id === id && entry.createdAt === createdAt));
+  saveHistory(next, storage);
+  return next;
+}

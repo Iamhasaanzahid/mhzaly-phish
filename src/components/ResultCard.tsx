@@ -89,7 +89,7 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
   };
 
   return (
-    <div ref={resultRef} tabIndex={-1} className="mt-5 scroll-mt-24 verdict-reveal">
+    <div ref={resultRef} tabIndex={-1} className="mt-5 scroll-mt-24 verdict-reveal lg:mt-0">
       <section
         role="status"
         aria-live="polite"

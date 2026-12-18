@@ -7,7 +7,13 @@ import { AboutView } from './components/AboutView';
 import { analyzeInput, type AnalyzeOptions } from './lib/analyze';
 import { DEMO_INPUT, DEMO_OPTIONS } from './lib/demo';
 import { LANGUAGE_META, getUi, loadLanguage, saveLanguage } from './lib/i18n';
-import { addHistoryEntry, clearHistory, loadHistory, type HistoryEntry } from './lib/history';
+import {
+  addHistoryEntry,
+  clearHistory,
+  loadHistory,
+  removeHistoryEntry,
+  type HistoryEntry,
+} from './lib/history';
 import type { AnalysisResult, Language } from './lib/types';
 import { MAX_INPUT_CHARS, countCharacters } from './lib/text';
 import { SAMPLE_INPUTS, type SampleInput } from './lib/samples';
@@ -133,6 +139,10 @@ export default function App() {
     setHistory(clearHistory());
   };
 
+  const handleRemoveHistory = (entry: HistoryEntry) => {
+    setHistory((previous) => removeHistoryEntry(previous, entry.id, entry.createdAt));
+  };
+
   const activeSample = sampleId ? SAMPLE_INPUTS.find((sample) => sample.id === sampleId) ?? null : null;
   const sampleLabel = activeSample ? localizedSample(activeSample, lang) : null;
   const showValueStrip =
@@ -153,7 +163,7 @@ export default function App() {
       />
 
       {showValueStrip && (
-        <div className="mx-auto w-full max-w-[560px] px-4 pt-3">
+        <div className="mx-auto w-full max-w-2xl px-4 pt-3 sm:px-6 lg:px-8">
           <p
             className={`flex items-center justify-center rounded-xl border border-accent/15 bg-accent/[0.04] px-2.5 py-2 text-center text-[10px] font-medium leading-snug text-mist sm:text-[11px] ${
               lang === 'urdu' ? 'font-urdu text-[11px] leading-relaxed' : ''
@@ -164,7 +174,7 @@ export default function App() {
         </div>
       )}
 
-      <main id="main-content" className="mx-auto w-full max-w-[560px] flex-1 px-4 pb-6 pt-4">
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-4 sm:px-6 sm:pt-6 lg:px-8">
         {view === 'check' && (
           <Checker
             text={text}
@@ -189,6 +199,7 @@ export default function App() {
             lang={lang}
             ui={ui}
             onRecheck={handleRecheck}
+            onRemove={handleRemoveHistory}
             onClear={handleClearHistory}
           />
         )}

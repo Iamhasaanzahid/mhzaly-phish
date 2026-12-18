@@ -10,7 +10,7 @@ export function Footer({ lang, ui }: FooterProps) {
   const urduClass = lang === 'urdu' ? 'font-urdu' : '';
   return (
     <footer className="mt-auto border-t border-white/[0.07] pb-8 pt-5">
-      <div className="mx-auto w-full max-w-[560px] px-4">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
           {ui.builtFor}
         </p>

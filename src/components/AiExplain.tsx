@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AnalysisResult, Language } from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
-import { buildAiExplainPayload } from '../lib/ai';
+import { AI_MAX_QUESTION_CHARS, buildAiExplainPayload } from '../lib/ai';
 import {
   checkAiAvailable,
   hasAiConsent,
   rememberAiConsent,
+  requestAiAnswer,
   requestAiExplanation,
 } from '../lib/aiClient';
 
@@ -43,6 +44,11 @@ export function AiExplain({ result, lang, ui, onExplanation }: AiExplainProps) {
   const [loading, setLoading] = useState(false);
   const [explanation, setExplanation] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [askQuestion, setAskQuestion] = useState('');
+  const [askLoading, setAskLoading] = useState(false);
+  const [askError, setAskError] = useState(false);
+  const [answer, setAnswer] = useState<string | null>(null);
+  const askSeq = useRef(0);
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
 
@@ -57,10 +63,15 @@ export function AiExplain({ result, lang, ui, onExplanation }: AiExplainProps) {
   }, []);
 
   useEffect(() => {
+    askSeq.current += 1;
     setConsentOpen(false);
     setLoading(false);
     setExplanation(null);
     setFailed(false);
+    setAskQuestion('');
+    setAskLoading(false);
+    setAskError(false);
+    setAnswer(null);
     onExplanation(null);
   }, [result.id, onExplanation]);
 
@@ -94,6 +105,29 @@ export function AiExplain({ result, lang, ui, onExplanation }: AiExplainProps) {
     rememberAiConsent();
     setConsentOpen(false);
     void run();
+  };
+
+  const askFollowUp = async (rawQuestion: string) => {
+    const question = rawQuestion.trim();
+    if (question.length < 2 || askLoading) return;
+    const seq = askSeq.current + 1;
+    askSeq.current = seq;
+    setAskError(false);
+    setAnswer(null);
+    setAskLoading(true);
+    const response = await requestAiAnswer(buildAiExplainPayload(result), question);
+    if (seq !== askSeq.current) return;
+    setAskLoading(false);
+    if (response.ok) {
+      setAnswer(response.answer);
+    } else {
+      setAskError(true);
+    }
+  };
+
+  const handleAskSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void askFollowUp(askQuestion);
   };
 
   if (available !== 'yes') return null;
@@ -167,6 +201,86 @@ export function AiExplain({ result, lang, ui, onExplanation }: AiExplainProps) {
           <p className={`mt-2 text-[10px] leading-relaxed text-muted ${urduClass}`}>
             {ui.aiNote}
           </p>
+
+          <form
+            onSubmit={handleAskSubmit}
+            className="mt-3 border-t border-[#A78BFA]/20 pt-3"
+          >
+            <label
+              htmlFor={`ai-followup-${result.id}`}
+              className={`block text-[11px] font-semibold text-mist ${urduClass}`}
+            >
+              {ui.aiAskLabel}
+            </label>
+            <div className="mt-1.5 flex flex-wrap gap-2 sm:flex-nowrap">
+              <input
+                id={`ai-followup-${result.id}`}
+                type="text"
+                value={askQuestion}
+                onChange={(event) => {
+                  setAskQuestion(event.target.value);
+                  if (askError) setAskError(false);
+                }}
+                maxLength={AI_MAX_QUESTION_CHARS}
+                disabled={askLoading}
+                placeholder={ui.aiAskPlaceholder}
+                dir="auto"
+                className={`min-h-[44px] min-w-0 flex-1 basis-full rounded-xl border border-white/12 bg-ink px-3 py-2.5 text-base text-white outline-none transition-colors placeholder:text-muted focus:border-[#A78BFA]/70 focus:ring-1 focus:ring-[#A78BFA]/30 disabled:opacity-60 sm:basis-auto sm:text-xs ${urduClass}`}
+              />
+              <button
+                type="submit"
+                disabled={askLoading || askQuestion.trim().length < 2}
+                className={`focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-[#A78BFA] px-4 text-xs font-bold text-ink transition-colors hover:bg-[#c4b5fd] disabled:cursor-not-allowed disabled:opacity-50 ${urduClass}`}
+              >
+                {askLoading ? ui.aiAskSending : ui.aiAskButton}
+              </button>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {ui.aiSuggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  disabled={askLoading}
+                  onClick={() => {
+                    setAskQuestion(suggestion);
+                    void askFollowUp(suggestion);
+                  }}
+                  className={`focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#A78BFA]/30 bg-[#A78BFA]/[0.06] px-3 text-start text-[11px] font-medium leading-snug text-[#D8CCFF] transition-colors hover:bg-[#A78BFA]/[0.14] disabled:opacity-50 ${urduClass}`}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+            {askError && (
+              <p
+                role="alert"
+                className={`mt-2 rounded-lg border border-suspicious/35 bg-suspicious/[0.08] px-3 py-2 text-xs font-medium leading-relaxed text-suspicious ${urduClass}`}
+              >
+                {ui.aiAskError}
+              </p>
+            )}
+            {answer && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mt-2.5 rounded-xl border border-[#A78BFA]/25 bg-[#A78BFA]/[0.05] p-3"
+                dir={urdu ? 'rtl' : 'ltr'}
+              >
+                <span className="mono inline-flex rounded-full border border-[#A78BFA]/45 bg-[#A78BFA]/15 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-[0.12em] text-[#A78BFA]">
+                  {ui.aiPill}
+                </span>
+                <p
+                  className={`mt-1.5 whitespace-pre-line text-xs leading-relaxed text-white/95 ${urduClass}`}
+                  dir={urdu ? 'rtl' : 'ltr'}
+                >
+                  {answer}
+                </p>
+                <p className={`mt-1.5 text-[10px] leading-relaxed text-muted ${urduClass}`}>
+                  {ui.aiAskNote}
+                </p>
+              </div>
+            )}
+          </form>
         </div>
       )}
     </>

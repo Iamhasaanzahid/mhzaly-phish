@@ -165,6 +165,13 @@ export interface UiStrings {
   aiPill: string;
   aiFailure: string;
   aiNote: string;
+  aiAskLabel: string;
+  aiAskPlaceholder: string;
+  aiAskButton: string;
+  aiAskSending: string;
+  aiAskNote: string;
+  aiAskError: string;
+  aiSuggestions: string[];
   forwardFamily: string;
   forwardCopied: string;
   shareTitle: string;
@@ -180,6 +187,7 @@ export interface UiStrings {
   historyEmpty: string;
   historyNote: string;
   clearHistory: string;
+  removeEntry: string;
   confirmClear: string;
   confirmYes: string;
   cancel: string;
@@ -400,6 +408,13 @@ export const UI: Record<Language, UiStrings> = {
     aiPill: 'AI-GENERATED',
     aiFailure: 'AI abhi available nahi, baaqi check theek hai',
     aiNote: 'AI sirf upar diye gaye findings samjhata hai; verdict aur score sirf rules aur live checks se bante hain.',
+    aiAskLabel: 'Aur poochein (is check ke baare mein)',
+    aiAskPlaceholder: 'Misal: ab main kya karun?',
+    aiAskButton: 'Poochein',
+    aiAskSending: 'AI jawab de raha hai…',
+    aiAskNote: 'Sawal aur upar diye findings AI gateway ko bheje jate hain; pura message nahi jata. Jawab verdict ko nahi badalta.',
+    aiAskError: 'AI abhi available nahi, baaqi check theek hai',
+    aiSuggestions: ['Ab main kya karun?', 'Yeh link khatarnak kyun hai?', 'Kya main bank ko call karun?'],
     forwardFamily: 'Forward to family',
     forwardCopied: 'Forward text copied',
     shareTitle: 'Share this verdict',
@@ -416,6 +431,7 @@ export const UI: Record<Language, UiStrings> = {
     historyNote:
       'History sirf isi browser mein save hoti hai (max 50 entries). Aap kabhi bhi clear kar sakte hain.',
     clearHistory: 'Clear history',
+    removeEntry: 'Remove this check',
     confirmClear: 'Sab clear karein?',
     confirmYes: 'Yes, clear',
     cancel: 'Cancel',
@@ -593,6 +609,13 @@ export const UI: Record<Language, UiStrings> = {
     aiPill: 'AI-GENERATED',
     aiFailure: 'AI abhi available nahi, baaqi check theek hai',
     aiNote: 'AI only explains the findings above; the verdict and score come only from deterministic rules and live checks.',
+    aiAskLabel: 'Ask a follow-up (about this check)',
+    aiAskPlaceholder: 'e.g. What should I do now?',
+    aiAskButton: 'Ask',
+    aiAskSending: 'AI is answering…',
+    aiAskNote: 'The question and findings above are sent to the AI gateway; the full message is not. The answer never changes the verdict.',
+    aiAskError: 'AI abhi available nahi, baaqi check theek hai',
+    aiSuggestions: ['What should I do now?', 'Why is this link dangerous?', 'Should I call my bank?'],
     forwardFamily: 'Forward to family',
     forwardCopied: 'Forward text copied',
     shareTitle: 'Share this verdict',
@@ -609,6 +632,7 @@ export const UI: Record<Language, UiStrings> = {
     historyNote:
       'History is stored only in this browser (max 50 entries). You can clear it at any time.',
     clearHistory: 'Clear history',
+    removeEntry: 'Remove this check',
     confirmClear: 'Clear everything?',
     confirmYes: 'Yes, clear',
     cancel: 'Cancel',
@@ -785,6 +809,13 @@ export const UI: Record<Language, UiStrings> = {
     aiPill: 'AI-GENERATED',
     aiFailure: 'AI abhi available nahi, baaqi check theek hai',
     aiNote: 'AI صرف اوپر دیے گئے findings سمجھاتا ہے؛ verdict اور score صرف rules اور live checks سے بنتے ہیں۔',
+    aiAskLabel: 'مزید پوچھیں (اس چیک کے بارے میں)',
+    aiAskPlaceholder: 'مثلاً: اب مجھے کیا کرنا چاہیے؟',
+    aiAskButton: 'پوچھیں',
+    aiAskSending: 'AI جواب دے رہا ہے…',
+    aiAskNote: 'سوال اور اوپر دیے گئے findings AI gateway کو بھیجے جاتے ہیں؛ پورا میسج نہیں جاتا۔ جواب verdict کو نہیں بدلتا۔',
+    aiAskError: 'AI ابھی دستیاب نہیں، باقی چیک ٹھیک ہے',
+    aiSuggestions: ['اب مجھے کیا کرنا چاہیے؟', 'یہ لنک خطرناک کیوں ہے؟', 'کیا میں بینک کو کال کروں؟'],
     forwardFamily: 'گھر والوں کو بھیجیں',
     forwardCopied: 'آگے بھیجنے کا متن کاپی ہو گیا',
     shareTitle: 'یہ فیصلہ شیئر کریں',
@@ -800,6 +831,7 @@ export const UI: Record<Language, UiStrings> = {
     historyEmpty: 'ابھی کوئی چیک نہیں۔ چیک اسکرین پر کچھ پیسٹ کر کے دیکھیں۔',
     historyNote: 'ہسٹری صرف اسی براؤزر میں محفوظ ہے (زیادہ سے زیادہ 50)۔ جب چاہیں صاف کریں۔',
     clearHistory: 'ہسٹری صاف کریں',
+    removeEntry: 'یہ چیک ہٹائیں',
     confirmClear: 'کیا واقعی سب صاف کریں؟',
     confirmYes: 'ہاں، صاف کریں',
     cancel: 'منسوخ',

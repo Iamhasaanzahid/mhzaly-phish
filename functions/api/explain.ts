@@ -142,6 +142,16 @@ function clientKey(request: Request): string {
   return forwarded || 'local';
 }
 
+/** Shared per-IP rate limiter used by /api/explain and /api/ask. */
+export function checkRequestRateLimit(
+  request: Request,
+  now: number,
+  max: number = AI_RATE_LIMIT_MAX,
+  windowMs: number = AI_RATE_LIMIT_WINDOW_MS,
+): { allowed: boolean; retryAfterSeconds?: number } {
+  return checkRateLimit(clientKey(request), now, max, windowMs);
+}
+
 const BASE_HEADERS: Record<string, string> = {
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
@@ -149,7 +159,7 @@ const BASE_HEADERS: Record<string, string> = {
   'referrer-policy': 'no-referrer',
 };
 
-function jsonResponse(
+export function jsonResponse(
   data: unknown,
   status: number,
   origin: string | null,
@@ -163,7 +173,7 @@ function jsonResponse(
   return new Response(JSON.stringify(data), { status, headers });
 }
 
-function errorBody(code: string, error: string) {
+export function errorBody(code: string, error: string) {
   return { status: 'error' as const, code, error };
 }
 
@@ -357,7 +367,7 @@ export async function callAiProvider(
   throw new Error('AI provider is disabled');
 }
 
-async function readLimitedBody(
+export async function readLimitedBody(
   request: Request,
   maxBytes: number,
 ): Promise<{ ok: true; text: string } | { ok: false }> {

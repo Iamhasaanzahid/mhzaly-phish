@@ -10,6 +10,7 @@ interface HistoryViewProps {
   lang: Language;
   ui: UiStrings;
   onRecheck: (entry: HistoryEntry) => void;
+  onRemove: (entry: HistoryEntry) => void;
   onClear: () => void;
 }
 
@@ -28,7 +29,7 @@ function formatWhen(iso: string, lang: Language): string {
   }
 }
 
-export function HistoryView({ entries, lang, ui, onRecheck, onClear }: HistoryViewProps) {
+export function HistoryView({ entries, lang, ui, onRecheck, onRemove, onClear }: HistoryViewProps) {
   const [confirming, setConfirming] = useState(false);
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
@@ -103,15 +104,18 @@ export function HistoryView({ entries, lang, ui, onRecheck, onClear }: HistoryVi
           </p>
         </div>
       ) : (
-        <ul className="mt-5 space-y-2.5">
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {entries.map((entry) => {
             const meta = VERDICT_META[entry.verdict];
             return (
-              <li key={`${entry.id}-${entry.createdAt}`}>
+              <li
+                key={`${entry.id}-${entry.createdAt}`}
+                className="flex items-stretch rounded-2xl border border-white/[0.07] bg-card transition-colors hover:border-accent/35"
+              >
                 <button
                   type="button"
                   onClick={() => onRecheck(entry)}
-                  className="focus-ring group flex w-full items-start gap-3 rounded-2xl border border-white/[0.07] bg-card p-3.5 text-start transition-colors hover:border-accent/35 hover:bg-white/[0.03] sm:p-4"
+                  className="focus-ring group flex min-w-0 flex-1 items-start gap-3 rounded-2xl p-3.5 text-start transition-colors hover:bg-white/[0.03] sm:p-4"
                 >
                   <span
                     className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-xl border text-center"
@@ -145,6 +149,15 @@ export function HistoryView({ entries, lang, ui, onRecheck, onClear }: HistoryVi
                       {ui.checkAgain}
                     </span>
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRemove(entry)}
+                  aria-label={`${ui.removeEntry}: ${entry.preview.slice(0, 48)}`}
+                  title={ui.removeEntry}
+                  className="focus-ring m-2 inline-flex h-11 w-11 shrink-0 items-center justify-center self-start rounded-xl text-muted transition-colors hover:bg-dangerous/10 hover:text-red-200"
+                >
+                  <TrashIcon size={14} />
                 </button>
               </li>
             );

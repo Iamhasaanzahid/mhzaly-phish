@@ -3,7 +3,7 @@ import type { UiStrings } from '../lib/i18n';
 
 export function LoadingSkeleton({ lang, ui }: { lang: Language; ui: UiStrings }) {
   return (
-    <div className="card mt-6 overflow-hidden" aria-live="polite" aria-busy="true">
+    <div className="card mt-6 overflow-hidden lg:mt-0" aria-live="polite" aria-busy="true">
       <div className="h-1 w-full bg-accent/70" />
       <div className="p-5 sm:p-7">
         <div className="flex items-center justify-between gap-4">
