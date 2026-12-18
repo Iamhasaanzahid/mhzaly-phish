@@ -1,5 +1,6 @@
 import {
   AI_FAILURE_MESSAGE,
+  AI_GATEWAY_FALLBACK_MODEL_DEFAULT,
   AI_GATEWAY_MODEL_DEFAULT,
   AI_MODEL_DEFAULT,
   AI_RATE_LIMIT_MAX,
@@ -25,6 +26,7 @@ export interface ExplainEnv {
   AI_GATEWAY_URL?: string;
   AI_GATEWAY_TOKEN?: string;
   AI_GATEWAY_MODEL?: string;
+  AI_GATEWAY_FALLBACK_MODEL?: string;
   OLLAMA_URL?: string;
   OLLAMA_MODEL?: string;
 }
@@ -316,20 +318,14 @@ async function callOllama(
   return waitWithAbort(requestPromise, signal);
 }
 
-/** Server-side call to the deployed authenticated AI gateway (Ollama-compatible API). */
-async function callOllamaCloud(
-  env: ExplainEnv,
+async function requestGatewayChat(
+  base: string,
+  token: string,
+  model: string,
   prompt: AiPrompt,
   signal: AbortSignal,
   fetcher: typeof fetch,
 ): Promise<string> {
-  const base = parseGatewayBase(env.AI_GATEWAY_URL);
-  const token = typeof env.AI_GATEWAY_TOKEN === 'string' ? env.AI_GATEWAY_TOKEN.trim() : '';
-  if (!base || !token) throw new Error('AI gateway configuration is missing');
-  const model =
-    typeof env.AI_GATEWAY_MODEL === 'string' && env.AI_GATEWAY_MODEL.trim()
-      ? env.AI_GATEWAY_MODEL.trim()
-      : AI_GATEWAY_MODEL_DEFAULT;
   const requestPromise = fetcher(`${base}/api/chat`, {
     method: 'POST',
     headers: {
@@ -341,7 +337,7 @@ async function callOllamaCloud(
       model,
       messages: chatMessages(prompt),
       stream: false,
-      options: { temperature: 0.2, num_predict: 400 },
+      options: { temperature: 0.2, num_predict: 450 },
     }),
     signal,
   }).then(async (response) => {
@@ -350,6 +346,43 @@ async function callOllamaCloud(
     return extractGeneratedText(data);
   });
   return waitWithAbort(requestPromise, signal);
+}
+
+/**
+ * Server-side call to the deployed authenticated AI gateway (Ollama-compatible API).
+ * Tries the configured primary model, then a fallback model when the primary
+ * returns no usable text (for example a reasoning-only empty response).
+ */
+async function callOllamaCloud(
+  env: ExplainEnv,
+  prompt: AiPrompt,
+  signal: AbortSignal,
+  fetcher: typeof fetch,
+): Promise<string> {
+  const base = parseGatewayBase(env.AI_GATEWAY_URL);
+  const token = typeof env.AI_GATEWAY_TOKEN === 'string' ? env.AI_GATEWAY_TOKEN.trim() : '';
+  if (!base || !token) throw new Error('AI gateway configuration is missing');
+  const primary =
+    typeof env.AI_GATEWAY_MODEL === 'string' && env.AI_GATEWAY_MODEL.trim()
+      ? env.AI_GATEWAY_MODEL.trim()
+      : AI_GATEWAY_MODEL_DEFAULT;
+  const fallback =
+    typeof env.AI_GATEWAY_FALLBACK_MODEL === 'string' && env.AI_GATEWAY_FALLBACK_MODEL.trim()
+      ? env.AI_GATEWAY_FALLBACK_MODEL.trim()
+      : AI_GATEWAY_FALLBACK_MODEL_DEFAULT;
+  const models = primary === fallback ? [primary] : [primary, fallback];
+  let lastError: unknown = null;
+  for (const model of models) {
+    try {
+      const text = await requestGatewayChat(base, token, model, prompt, signal, fetcher);
+      if (text.trim()) return text;
+    } catch (error) {
+      lastError = error;
+      if (signal.aborted) break;
+    }
+  }
+  if (lastError) throw lastError;
+  return '';
 }
 
 /** Call the configured provider. Throws on failure; callers sanitize the text. */

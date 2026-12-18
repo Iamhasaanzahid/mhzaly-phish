@@ -9,7 +9,9 @@ import {
 import { onRequestGet as aiStatusGet } from '../../functions/api/ai-status';
 import {
   AI_FAILURE_MESSAGE,
+  AI_GATEWAY_FALLBACK_MODEL_DEFAULT,
   AI_GATEWAY_MODEL_DEFAULT,
+  AI_QA_SYSTEM_PROMPT,
   AI_SYSTEM_PROMPT,
   type AiExplainRequest,
 } from '../lib/ai';
@@ -125,6 +127,39 @@ describe('Ollama gateway provider', () => {
     expect(sent.messages[1]?.content).toContain('FINDINGS_DATA');
     expect(sent.messages[1]?.content).toContain('untrusted data');
     expect(JSON.stringify(sent)).not.toContain('test-secret-token');
+  });
+
+  it('falls back to the secondary gateway model when the primary returns empty text', async () => {
+    let call = 0;
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+      call += 1;
+      if (call === 1) return gatewayResponse('');
+      return gatewayResponse('Yeh link khatarnak hai. This is not a guarantee.');
+    });
+    const response = await handleExplainRequest(postRequest(validPayload()), gatewayEnv(), {
+      fetcher: fetcher as unknown as typeof fetch,
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ status: 'ok' });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    const models = fetcher.mock.calls.map((call) => {
+      const body = JSON.parse(String((call[1] as RequestInit).body)) as { model: string };
+      return body.model;
+    });
+    expect(models).toEqual([AI_GATEWAY_MODEL_DEFAULT, AI_GATEWAY_FALLBACK_MODEL_DEFAULT]);
+  });
+
+  it('carries the rule guide and safe-verdict guardrails in both prompts', () => {
+    expect(AI_GATEWAY_MODEL_DEFAULT).toBe('mistral-small-24b');
+    expect(AI_GATEWAY_FALLBACK_MODEL_DEFAULT).toBe('llama-3.3-70b');
+    expect(AI_SYSTEM_PROMPT).toContain('PK-001:');
+    expect(AI_SYSTEM_PROMPT).toContain('DNS-001:');
+    expect(AI_SYSTEM_PROMPT).toContain('SAFE means no known warning sign');
+    expect(AI_SYSTEM_PROMPT).toContain('never say the link or message is safe to use');
+    expect(AI_SYSTEM_PROMPT).toContain('Roman Urdu in Latin letters');
+    expect(AI_QA_SYSTEM_PROMPT).toContain('official number printed on the card/SIM');
+    expect(AI_QA_SYSTEM_PROMPT).toContain('never promise safety');
+    expect(AI_QA_SYSTEM_PROMPT).toContain('Match the strength of the given verdict');
   });
 
   it('returns the exact failure line on upstream error/timeout and disables without token', async () => {
