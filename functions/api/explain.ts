@@ -233,7 +233,12 @@ async function callWorkersAi(
     { role: 'user', content: userPrompt },
   ];
   const result = await waitWithAbort(
-    binding.run(model, { messages, max_tokens: 260, temperature: 0.2 }),
+    binding.run(model, {
+      messages,
+      max_completion_tokens: 400,
+      temperature: 0.2,
+      chat_template_kwargs: { enable_thinking: false },
+    }),
     signal,
   );
   return extractGeneratedText(result);
@@ -399,10 +404,15 @@ export async function handleExplainRequest(
         : await callOllama(env, userPrompt, controller.signal, options.fetcher ?? fetch);
     const explanation = sanitizeAiOutput(raw);
     if (!explanation) {
+      console.error('[api/explain] provider returned no usable text');
       return jsonResponse(errorBody('ai_unavailable', AI_FAILURE_MESSAGE), 502, origin);
     }
     return jsonResponse({ status: 'ok', explanation }, 200, origin);
   } catch (error) {
+    console.error(
+      '[api/explain] provider failed:',
+      error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error',
+    );
     const isTimeout =
       controller.signal.aborted ||
       (error instanceof Error && (error.name === 'AbortError' || /timed out|aborted/i.test(error.message)));

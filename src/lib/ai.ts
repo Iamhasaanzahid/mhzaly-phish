@@ -23,10 +23,11 @@ export const AI_RATE_LIMIT_MAX = 10;
 export const AI_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 
 /**
- * Current fast multilingual Workers AI model from the official catalog
- * (checked 2026-12-18): https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/
+ * Cloudflare's current documented example multilingual instruct model, run with
+ * thinking disabled (checked 2026-12-18):
+ * https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
  */
-export const AI_MODEL_DEFAULT = '@cf/zai-org/glm-4.7-flash';
+export const AI_MODEL_DEFAULT = '@cf/google/gemma-4-26b-a4b-it';
 
 export const AI_PROVIDERS = ['none', 'workers-ai', 'ollama'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];

@@ -1,0 +1,12 @@
+name = "mhzaly-phish"
+compatibility_date = "2026-12-18"
+pages_build_output_dir = "dist"
+
+# Workers AI binding for the optional, opt-in "AI se samjhayein" feature.
+# Only /api/explain uses this binding; deterministic scoring never calls AI.
+[ai]
+binding = "AI"
+
+[vars]
+AI_PROVIDER = "workers-ai"
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
