@@ -25,8 +25,10 @@ export function LanguageToggle({ lang, onChange, label }: LanguageToggleProps) {
             aria-label={meta.label}
             aria-pressed={active}
             onClick={() => onChange(code)}
+            // Only pull in the 239 KB Nastaliq face when Urdu is actually active;
+            // in Roman/English mode the "اردو" label uses the system Arabic fallback.
             className={`focus-ring inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2 text-[10px] leading-none transition-colors ${
-              code === 'urdu' ? 'font-urdu text-[11px]' : 'font-mono'
+              code === 'urdu' && lang === 'urdu' ? 'font-urdu text-[11px]' : 'font-mono'
             } ${
               active
                 ? 'bg-accent font-bold text-ink'
