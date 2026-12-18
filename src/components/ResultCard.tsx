@@ -1,11 +1,24 @@
-import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 import type { AnalysisResult, Language } from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
 import { localized, secondaryLocalized } from '../lib/i18n';
-import { VERDICT_META } from '../lib/copy';
+import { SAFE_GUARANTEE, VERDICT_META } from '../lib/copy';
+import { provenancePillStyle } from '../lib/provenance';
 import { AlertIcon, ChevronDownIcon, ShareIcon, ShieldIcon } from './Icons';
-import { EvidencePanel } from './EvidencePanel';
-import { ShareModal } from './ShareModal';
+
+const LazyEvidencePanel = lazy(() =>
+  import('./EvidencePanel').then((module) => ({ default: module.EvidencePanel })),
+);
+const LazyShareModal = lazy(() =>
+  import('./ShareModal').then((module) => ({ default: module.ShareModal })),
+);
 
 interface ResultCardProps {
   result: AnalysisResult;
@@ -17,17 +30,21 @@ interface ResultCardProps {
 
 export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultCardProps) {
   const [showEvidence, setShowEvidence] = useState(false);
+  const [evidenceOpened, setEvidenceOpened] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const meta = VERDICT_META[result.verdict];
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
   const style = {
     '--verdict-color': meta.color,
-    borderColor: meta.border,
+    borderLeftColor: meta.color,
+    borderLeftWidth: '6px',
+    borderLeftStyle: 'solid',
   } as CSSProperties;
 
   useEffect(() => {
     setShowEvidence(false);
+    setEvidenceOpened(false);
     setShareOpen(false);
   }, [result.id]);
 
@@ -35,72 +52,83 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
   const secondaryHeadline = secondaryLocalized(result.headline, lang);
   const primaryAdvice = localized(result.advice, lang);
   const secondaryAdvice = secondaryLocalized(result.advice, lang);
+  const VerdictIcon = result.verdict === 'SAFE' ? ShieldIcon : AlertIcon;
+
+  const handleToggleEvidence = () => {
+    if (!showEvidence) setEvidenceOpened(true);
+    setShowEvidence((value) => !value);
+  };
 
   return (
-    <div ref={resultRef} className="mt-6 scroll-mt-28 animate-rise">
+    <div ref={resultRef} className="mt-5 scroll-mt-24 animate-rise">
       <section
+        role="status"
+        aria-live="polite"
+        aria-label={ui.verdictAria(result.verdict, result.score)}
         className="card verdict-glow overflow-hidden"
         style={style}
-        aria-label={ui.verdictAria(result.verdict, result.score)}
       >
-        <div className="h-1 w-full" style={{ backgroundColor: meta.color }} aria-hidden="true" />
-        <div className="p-4 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: meta.color }}
-                  aria-hidden="true"
-                />
-                <span className={`mono text-[9px] uppercase tracking-[0.16em] text-muted ${urdu ? 'font-urdu text-[11px] tracking-normal' : ''}`}>
-                  {ui.verdictWord} · {result.inputKind}
-                </span>
-                {sampleLabel && (
-                  <span className={`mono rounded-full border border-accent/30 bg-accent/[0.08] px-2 py-0.5 text-[8px] uppercase tracking-[0.1em] text-accent ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}>
-                    {ui.sampleInputBadge}
-                  </span>
-                )}
-                {result.simulated && (
-                  <span className={`mono rounded-full border border-suspicious/40 bg-suspicious/10 px-2 py-0.5 text-[8px] uppercase tracking-[0.1em] text-suspicious ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}>
-                    {ui.simulatedBadge}
-                  </span>
-                )}
-              </div>
+        <div className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`mono text-[9px] uppercase tracking-[0.16em] text-muted ${urdu ? 'font-urdu text-[11px] tracking-normal' : ''}`}>
+              {ui.verdictWord} · {result.inputKind}
+            </span>
+            {sampleLabel && (
+              <span className={`mono rounded-full border border-accent/30 bg-accent/[0.08] px-2 py-0.5 text-[8px] uppercase tracking-[0.1em] text-accent ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}>
+                {ui.sampleInputBadge}
+              </span>
+            )}
+            {result.simulated && (
+              <span
+                className="mono rounded-full border px-2 py-0.5 text-[8px] font-semibold uppercase tracking-[0.1em]"
+                style={provenancePillStyle('SIMULATED')}
+              >
+                {ui.simulatedBadge}
+              </span>
+            )}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
+                style={{ color: meta.color, backgroundColor: meta.bg, borderColor: meta.border }}
+                aria-hidden="true"
+              >
+                <VerdictIcon size={25} />
+              </span>
               <h2
-                className={`mt-2 font-bold tracking-tight ${urdu ? 'font-urdu text-4xl leading-[1.6] sm:text-5xl' : 'text-3xl sm:text-4xl'}`}
+                className={`font-bold leading-none tracking-tight ${urdu ? 'font-urdu text-[28px] leading-[1.5]' : 'text-[28px]'}`}
                 style={{ color: meta.color }}
               >
                 {result.verdict}
               </h2>
-              <p
-                className={`mt-1.5 font-medium text-white ${
-                  urdu ? 'urdu text-xl' : 'text-base leading-snug'
-                }`}
-              >
-                {primaryHeadline}
-              </p>
-              <p
-                dir={lang === 'english' ? undefined : 'ltr'}
-                className={`mt-0.5 text-sm leading-snug text-mist ${
-                  urdu ? 'text-left' : lang === 'english' && secondaryHeadline.lang === 'roman' ? 'italic' : ''
-                }`}
-              >
-                {secondaryHeadline.text}
-              </p>
             </div>
-            <div className="shrink-0 text-end">
-              <div className="mono text-4xl font-bold leading-none tabular text-white sm:text-5xl">
-                {result.score}
-              </div>
-              <div className={`mono mt-1 text-[9px] uppercase tracking-[0.12em] text-muted ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}>
-                {ui.riskUnit}
-              </div>
+            <div dir="ltr" className="mono whitespace-nowrap text-[13px] text-mist">
+              {ui.scoreLabel}{' '}
+              <span className="text-xl font-bold tabular text-white">{result.score}</span>/100
             </div>
           </div>
 
+          <p className={`mt-3 font-semibold text-white ${urdu ? 'urdu text-base' : 'text-base leading-snug'}`}>
+            {primaryHeadline}
+          </p>
+          {result.verdict === 'SAFE' && (
+            <p className={`mt-1 text-sm leading-relaxed text-mist ${urduClass} ${urdu ? 'leading-loose' : ''}`}>
+              {localized(SAFE_GUARANTEE, lang)}
+            </p>
+          )}
+          <p
+            dir={lang === 'english' ? undefined : 'ltr'}
+            className={`mt-1 text-xs leading-relaxed text-muted ${
+              urdu ? 'text-left' : ''
+            } ${lang === 'english' && secondaryHeadline.lang === 'roman' ? 'italic' : ''}`}
+          >
+            {secondaryHeadline.text}
+          </p>
+
           <div
-            className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.07]"
+            className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]"
             role="img"
             aria-label={ui.riskAria(result.score)}
           >
@@ -110,7 +138,7 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
             />
           </div>
 
-          <div className="mt-5 flex items-center justify-between gap-2">
+          <div className="mt-4 flex items-center justify-between gap-2">
             <h3 className={`font-mono text-[9px] uppercase tracking-[0.16em] text-muted ${urdu ? 'font-urdu text-[11px] tracking-normal' : ''}`}>
               {ui.why} · {ui.reasonsOne(result.reasons.length)}
             </h3>
@@ -119,16 +147,16 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
             </span>
           </div>
 
-          <ol className="mt-2.5 space-y-2.5">
+          <ol className="mt-2 space-y-2">
             {result.reasons.map((reason, index) => {
               const primary = localized(reason.text, lang);
               const secondary = secondaryLocalized(reason.text, lang);
               return (
                 <li
                   key={`${reason.findingId}-${index}`}
-                  className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-3.5"
+                  className="rounded-xl border border-white/[0.07] bg-white/[0.025] p-3"
                 >
-                  <div className="flex gap-3">
+                  <div className="flex gap-2.5">
                     <span className="mono mt-0.5 shrink-0 text-[10px] tabular text-accent">
                       {String(index + 1).padStart(2, '0')}
                     </span>
@@ -136,15 +164,15 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
                       <p
                         className={
                           lang === 'urdu'
-                            ? 'urdu text-[15px] font-semibold text-white'
-                            : 'text-sm font-medium leading-relaxed text-white/90'
+                            ? 'urdu text-base font-semibold text-white'
+                            : 'text-base font-medium leading-relaxed text-white/95'
                         }
                       >
                         {primary}
                       </p>
                       <p
                         dir={lang === 'english' && secondary.lang === 'roman' ? undefined : 'ltr'}
-                        className={`mt-1.5 text-xs leading-relaxed text-mist ${
+                        className={`mt-1 text-xs leading-relaxed text-mist ${
                           lang === 'urdu' ? 'text-left' : ''
                         } ${lang === 'english' && secondary.lang === 'roman' ? 'italic' : ''}`}
                       >
@@ -152,12 +180,18 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
                       </p>
                       <div
                         dir="ltr"
-                        className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9px] uppercase tracking-[0.08em]"
+                        className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.06em]"
                       >
                         <span className="rounded border border-accent/20 bg-accent/[0.06] px-1.5 py-0.5 text-accent">
                           {reason.ruleId}
                         </span>
                         <span className="text-mist">+{reason.points} pts</span>
+                        <span
+                          className="rounded-full border px-1.5 py-0.5 text-[8px]"
+                          style={provenancePillStyle(reason.provenance)}
+                        >
+                          {reason.provenance}
+                        </span>
                         <span className="text-muted">→ {reason.findingId}</span>
                       </div>
                     </div>
@@ -174,7 +208,7 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
                 {ui.whatToDo}
               </h3>
             </div>
-            <p className={urdu ? 'urdu mt-2 text-[15px] font-medium text-white/95' : 'mt-2 text-sm font-medium leading-relaxed text-white/90'}>
+            <p className={urdu ? 'urdu mt-2 text-base font-medium text-white/95' : 'mt-2 text-sm font-medium leading-relaxed text-white/90'}>
               {primaryAdvice}
             </p>
             <p
@@ -197,7 +231,7 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
           <button
             type="button"
             onClick={() => setShareOpen(true)}
-            className={`focus-ring mt-4 flex w-full items-center justify-center gap-2.5 rounded-xl border border-accent/40 bg-accent/[0.08] px-3.5 py-3 text-xs font-bold text-accent transition-colors hover:bg-accent/[0.14] ${urduClass} ${urdu ? 'text-sm' : ''}`}
+            className={`focus-ring mt-4 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-xl border border-accent/40 bg-accent/[0.08] px-3.5 py-3 text-xs font-bold text-accent transition-colors hover:bg-accent/[0.14] ${urduClass} ${urdu ? 'text-sm' : ''}`}
           >
             <ShareIcon size={15} />
             {ui.share}
@@ -205,10 +239,10 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
 
           <button
             type="button"
-            onClick={() => setShowEvidence((value) => !value)}
+            onClick={handleToggleEvidence}
             aria-expanded={showEvidence}
             aria-controls="evidence-panel"
-            className={`focus-ring mt-2.5 flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-3.5 py-3 text-start text-xs font-semibold text-white transition-colors hover:border-accent/40 hover:bg-accent/[0.06] ${urduClass}`}
+            className={`focus-ring mt-2.5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-white/12 bg-white/[0.035] px-3.5 py-3 text-start text-xs font-semibold text-white transition-colors hover:border-accent/40 hover:bg-accent/[0.06] ${urduClass}`}
           >
             <span className="flex flex-wrap items-center gap-2">
               <span className="mono text-[9px] uppercase tracking-[0.12em] text-accent">{ui.evidenceTag}</span>
@@ -221,13 +255,37 @@ export function ResultCard({ result, sampleLabel, resultRef, lang, ui }: ResultC
           </button>
         </div>
 
-        <div id="evidence-panel">
-          {showEvidence && <EvidencePanel result={result} lang={lang} ui={ui} />}
+        <div
+          id="evidence-panel"
+          aria-hidden={!showEvidence}
+          className={`collapse-grid ${showEvidence ? 'is-open' : ''}`}
+        >
+          <div className="collapse-inner">
+            {evidenceOpened && (
+              <Suspense
+                fallback={
+                  <div className={`border-t border-white/[0.07] bg-[#05080F] p-4 text-xs text-muted ${urduClass}`}>
+                    {ui.evidenceLoading}
+                  </div>
+                }
+              >
+                <LazyEvidencePanel result={result} lang={lang} ui={ui} />
+              </Suspense>
+            )}
+          </div>
         </div>
       </section>
 
       {shareOpen && (
-        <ShareModal result={result} lang={lang} ui={ui} onClose={() => setShareOpen(false)} />
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+              <div className={`card p-4 text-xs text-mist ${urduClass}`}>{ui.sharePreparing}</div>
+            </div>
+          }
+        >
+          <LazyShareModal result={result} lang={lang} ui={ui} onClose={() => setShareOpen(false)} />
+        </Suspense>
       )}
     </div>
   );

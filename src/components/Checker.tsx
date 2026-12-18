@@ -1,10 +1,10 @@
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 import type { AnalysisResult, Language } from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
 import { localized } from '../lib/i18n';
-import { MAX_INPUT_BYTES, utf8ByteLength } from '../lib/text';
+import { MAX_INPUT_BYTES, MAX_INPUT_CHARS, countCharacters, utf8ByteLength } from '../lib/text';
 import { SAMPLE_INPUTS, type SampleInput } from '../lib/samples';
-import { AlertIcon, LinkIcon, LockIcon, RadarIcon, SearchIcon } from './Icons';
+import { AlertIcon, CloseIcon, LockIcon, RadarIcon, SearchIcon } from './Icons';
 import { ResultCard } from './ResultCard';
 import { LoadingSkeleton } from './LoadingSkeleton';
 
@@ -15,11 +15,13 @@ interface CheckerProps {
   setText: (value: string) => void;
   onSubmit: () => void;
   onSample: (sample: SampleInput) => void;
+  onClear: () => void;
+  onDemo: () => void;
   status: CheckStatus;
   error: string | null;
   result: AnalysisResult | null;
   sampleLabel: string | null;
-  resultRef: React.RefObject<HTMLDivElement>;
+  resultRef: RefObject<HTMLDivElement>;
   lang: Language;
   ui: UiStrings;
 }
@@ -29,6 +31,8 @@ export function Checker({
   setText,
   onSubmit,
   onSample,
+  onClear,
+  onDemo,
   status,
   error,
   result,
@@ -37,41 +41,53 @@ export function Checker({
   lang,
   ui,
 }: CheckerProps) {
+  const usedChars = countCharacters(text);
   const rawBytes = utf8ByteLength(text);
-  const overLimit = rawBytes > MAX_INPUT_BYTES;
+  const overChars = usedChars > MAX_INPUT_CHARS;
+  const overBytes = rawBytes > MAX_INPUT_BYTES;
   const loading = status === 'loading';
+  const empty = text.trim().length === 0;
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
+  const shownError = overChars ? ui.tooLongError : error;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit();
   };
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      if (!loading) onSubmit();
+    }
+  };
+
   return (
-    <section id="checker" className="scroll-mt-28" aria-labelledby="checker-heading">
-      <div className="card relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
-        <form onSubmit={submit} className="p-4 sm:p-6">
+    <section id="checker" className="scroll-mt-24" aria-labelledby="checker-heading">
+      <div className="card overflow-hidden">
+        <form onSubmit={submit} className="p-4">
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <RadarIcon size={16} className="shrink-0 text-accent" />
-                <h2
+                <RadarIcon size={15} className="shrink-0 text-accent" />
+                <h1
                   id="checker-heading"
-                  className={`text-sm font-semibold text-white ${urduClass} ${urdu ? 'text-base' : ''}`}
+                  className={`text-sm font-semibold leading-tight text-white ${urduClass} ${urdu ? 'text-base' : ''}`}
                 >
                   {ui.checkerTitle}
-                </h2>
+                </h1>
               </div>
               <p
                 id="input-help"
-                className={`mt-1 text-xs leading-relaxed text-muted ${urduClass} ${urdu ? 'leading-loose' : ''}`}
+                className={`mt-1 text-[11px] leading-relaxed text-muted ${urduClass} ${urdu ? 'leading-loose' : ''}`}
               >
                 {ui.checkerHelp}
               </p>
             </div>
-            <span className={`shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-mist ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}>
+            <span
+              className={`shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-mist ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}
+            >
               {loading ? ui.checkingBadge : ui.maxBadge}
             </span>
           </div>
@@ -84,40 +100,61 @@ export function Checker({
               id="suspicious-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              rows={5}
+              onKeyDown={handleKeyDown}
+              rows={4}
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
               dir="auto"
               lang={lang === 'urdu' ? 'ur' : lang === 'english' ? 'en' : 'ur-Latn'}
-              aria-describedby="input-help input-privacy input-count"
+              aria-describedby="input-help input-count"
+              aria-invalid={overChars || undefined}
               placeholder={ui.placeholder}
-              className="min-h-[124px] w-full resize-y rounded-xl border border-white/10 bg-ink/80 px-3.5 py-3 font-sans text-[15px] leading-relaxed text-white outline-none transition-colors placeholder:text-muted/70 focus:border-accent/70 focus:ring-1 focus:ring-accent/30 sm:min-h-[140px]"
+              className={`min-h-[140px] w-full resize-y rounded-xl border bg-ink px-3.5 py-3 pe-12 font-sans text-base leading-relaxed text-white outline-none transition-colors placeholder:text-muted/70 focus:border-accent/70 focus:ring-1 focus:ring-accent/30 ${
+                overChars ? 'border-dangerous/60' : 'border-white/10'
+              }`}
             />
+            {text.length > 0 && (
+              <button
+                type="button"
+                onClick={onClear}
+                aria-label={ui.clearInput}
+                title={ui.clearInput}
+                className="focus-ring absolute end-1.5 top-1.5 inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/[0.06] hover:text-white"
+              >
+                <CloseIcon size={16} />
+              </button>
+            )}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex flex-wrap items-center gap-2">
+              <p
+                id="input-count"
+                dir="ltr"
+                className={`font-mono text-[11px] tabular ${overChars ? 'text-dangerous' : overBytes ? 'text-suspicious' : 'text-muted'}`}
+              >
+                {usedChars} / {MAX_INPUT_CHARS}
+                {overBytes && !overChars && ` · ${ui.overLimitNote}`}
+              </p>
               {sampleLabel && (
-                <span className={`rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-accent ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}>
+                <span
+                  className={`rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-accent ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}
+                >
                   {ui.sampleBadge}
                 </span>
               )}
-              <p
-                id="input-count"
-                className={`font-mono text-[10px] tabular ${overLimit ? 'text-suspicious' : 'text-muted'}`}
-              >
-                {rawBytes.toLocaleString('en-PK')} / {MAX_INPUT_BYTES.toLocaleString('en-PK')} {ui.bytesLabel}
-                {overLimit && ` · ${ui.overLimitNote}`}
-              </p>
             </div>
-            <p className="font-mono text-[10px] text-muted">{ui.plainTextNote}</p>
+            <p className={`font-mono text-[9px] text-muted ${urdu ? 'font-urdu text-[10px]' : ''}`}>
+              {ui.plainTextNote}
+            </p>
           </div>
 
           <button
             type="submit"
-            disabled={loading}
-            className={`focus-ring mt-4 flex w-full items-center justify-center gap-2.5 rounded-xl bg-accent px-4 py-3.5 text-sm font-bold tracking-wide text-ink shadow-[0_12px_35px_-16px_rgba(0,240,255,0.9)] transition-colors hover:bg-[#65f6ff] disabled:cursor-wait disabled:opacity-70 ${urduClass} ${urdu ? 'text-base' : ''}`}
+            disabled={loading || empty}
+            aria-label={ui.checkButton}
+            className={`focus-ring mt-4 flex h-[52px] min-h-[52px] w-full items-center justify-center gap-2.5 rounded-xl bg-accent px-4 text-base font-bold tracking-wide text-ink shadow-[0_12px_35px_-16px_rgba(0,240,255,0.9)] transition-colors hover:bg-[#65f6ff] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-accent ${urduClass}`}
           >
             {loading ? (
               <>
@@ -135,61 +172,60 @@ export function Checker({
             )}
           </button>
 
-          {error && (
+          {shownError && (
             <div
               role="alert"
-              className={`mt-3 flex items-start gap-2 rounded-xl border border-dangerous/30 bg-dangerous/10 px-3 py-2.5 text-xs leading-relaxed text-red-100 ${urduClass} ${urdu ? 'leading-loose' : ''}`}
+              className={`mt-3 flex items-start gap-2 rounded-xl border border-dangerous/40 bg-dangerous/10 px-3 py-2.5 text-xs leading-relaxed text-red-100 ${urduClass} ${urdu ? 'leading-loose' : ''}`}
             >
               <AlertIcon size={15} className="mt-0.5 shrink-0 text-dangerous" />
-              <span>{error}</span>
+              <span>{shownError}</span>
             </div>
           )}
 
-          <div className="mt-4">
-            <div className={`flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted ${urduClass} ${urdu ? 'text-[11px] tracking-normal' : ''}`}>
-              <span className="h-px flex-1 bg-white/10" />
-              {ui.samplesLabel}
-              <span className="h-px flex-1 bg-white/10" />
-            </div>
-            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-              {SAMPLE_INPUTS.map((sample, index) => {
-                const label = localized(sample.label, lang);
-                const hint = localized(sample.hint, lang);
-                return (
-                  <button
-                    key={sample.id}
-                    type="button"
-                    onClick={() => onSample(sample)}
-                    disabled={loading}
-                    aria-label={`${ui.sampleBadge} ${index + 1}: ${label}. ${hint}.`}
-                    className={`focus-ring group flex min-w-[164px] shrink-0 items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5 text-start transition-colors hover:border-accent/40 hover:bg-accent/[0.06] disabled:opacity-50 sm:min-w-0 ${urduClass}`}
+          <div className="no-scrollbar -mx-1 mt-3 flex h-10 items-center gap-2 overflow-x-auto overflow-y-hidden px-1">
+            {SAMPLE_INPUTS.map((sample) => {
+              const label = localized(sample.label, lang);
+              return (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => onSample(sample)}
+                  disabled={loading}
+                  aria-label={`${ui.sampleBadge}: ${label}`}
+                  title={localized(sample.hint, lang)}
+                  className={`focus-ring inline-flex h-10 min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 transition-colors hover:border-accent/40 hover:bg-accent/[0.06] disabled:opacity-50 ${urduClass}`}
+                >
+                  <span
+                    className={`font-mono text-[9px] uppercase tracking-[0.12em] text-accent ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-ink text-accent">
-                      <LinkIcon size={14} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className={`block font-mono text-[8px] uppercase tracking-[0.14em] text-accent ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}>
-                        {ui.sampleBadge}
-                      </span>
-                      <span className={`mt-0.5 block truncate text-xs font-medium text-white ${urdu ? 'text-sm' : ''}`}>
-                        {label}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {ui.sampleBadge}
+                  </span>
+                  <span className={`whitespace-nowrap text-xs font-medium text-white ${urdu ? 'leading-loose' : ''}`}>
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div
-            id="input-privacy"
-            className="mt-4 flex items-start gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5"
+          <button
+            type="button"
+            onClick={onDemo}
+            disabled={loading}
+            aria-label={`${ui.showDemo} (${ui.simulatedBadge}). ${ui.demoHint}`}
+            title={ui.demoHint}
+            className={`focus-ring mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#A78BFA]/35 bg-[#A78BFA]/[0.07] px-3 py-2 text-xs font-semibold text-[#A78BFA] transition-colors hover:bg-[#A78BFA]/[0.13] disabled:opacity-50 ${urduClass}`}
           >
-            <LockIcon size={14} className="mt-0.5 shrink-0 text-safe" />
-            <p className={`text-[11px] leading-relaxed text-mist ${urduClass} ${urdu ? 'leading-loose' : ''}`}>
-              {ui.privacyNote}
-            </p>
-          </div>
+            <span>{ui.showDemo}</span>
+            <span className="rounded-full border border-[#A78BFA]/40 bg-[#A78BFA]/10 px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-[0.12em]">
+              {ui.simulatedBadge}
+            </span>
+          </button>
+
+          <p className={`mt-3 flex items-start gap-2 text-[10px] leading-relaxed text-muted ${urduClass} ${urdu ? 'leading-loose' : ''}`}>
+            <LockIcon size={12} className="mt-0.5 shrink-0 text-safe" />
+            <span>{ui.privacyNote}</span>
+          </p>
         </form>
       </div>
 

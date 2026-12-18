@@ -32,7 +32,7 @@ export function CopyButton({ text, label, copiedLabel, failedLabel, className = 
       type="button"
       onClick={() => void handleCopy()}
       aria-live="polite"
-      className={`focus-ring inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors hover:border-accent/40 hover:text-accent ${
+      className={`focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors hover:border-accent/40 hover:text-accent ${
         state === 'copied' ? 'border-safe/40 text-safe' : state === 'failed' ? 'border-dangerous/40 text-dangerous' : 'text-mist'
       } ${className}`}
     >

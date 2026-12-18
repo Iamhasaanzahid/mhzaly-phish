@@ -1,38 +1,40 @@
-import type { AnalysisResult, DnsRecordResult, Finding, FindingCategory, Language, Provenance } from '../lib/types';
+import { useEffect, useRef, useState } from 'react';
+import type {
+  AnalysisResult,
+  DnsRecordResult,
+  Finding,
+  FindingCategory,
+  Indicator,
+  Language,
+  Provenance,
+} from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
+import { copyText } from '../lib/clipboard';
 import { CATEGORY_COLORS } from '../lib/copy';
-import { defangIndicators } from '../lib/defang';
+import { defangIndicator, defangIndicators } from '../lib/defang';
+import { provenancePillStyle } from '../lib/provenance';
+import { CheckIcon, CopyIcon } from './Icons';
 import { CopyButton } from './CopyButton';
 
-const PROVENANCE_STYLES: Record<Provenance, string> = {
-  'LIVE SIGNAL': 'border-safe/30 bg-safe/10 text-safe',
-  'RULE MATCH': 'border-white/15 bg-white/[0.04] text-mist',
-  SIMULATED: 'border-suspicious/40 bg-suspicious/10 text-suspicious',
-};
-
-function provenanceLabel(finding: Finding): Provenance {
-  return finding.provenance;
-}
-
-function dnsStatusLabel(record: DnsRecordResult): string {
+function dnsStatusLabel(record: DnsRecordResult, ui: UiStrings): string {
   switch (record.status) {
     case 'ok':
       return record.answers.length
-        ? `${record.answers.length} answer${record.answers.length === 1 ? '' : 's'}`
-        : 'NO RECORDS';
+        ? `${ui.dnsStatusOk} · ${record.answers.length} answer${record.answers.length === 1 ? '' : 's'}`
+        : `${ui.dnsStatusOk} · ${ui.dnsNoRecords}`;
     case 'nxdomain':
       return 'NXDOMAIN';
     case 'unavailable':
-      return 'CHECK UNAVAILABLE';
+      return /timeout|abort/i.test(record.error ?? '') ? ui.dnsTimeout : ui.dnsError;
     case 'skipped':
-      return 'SKIPPED';
+      return ui.dnsSkipped;
   }
 }
 
 function dnsStatusClass(record: DnsRecordResult): string {
   switch (record.status) {
     case 'ok':
-      return record.answers.length ? 'text-safe' : 'text-mist';
+      return 'text-safe';
     case 'nxdomain':
       return 'text-dangerous';
     case 'unavailable':
@@ -118,44 +120,62 @@ function ScoreWaterfall({ result, ui, urdu }: { result: AnalysisResult; ui: UiSt
   );
 }
 
-function LedgerRow({ finding, urdu }: { finding: Finding; urdu: boolean }) {
+function LedgerTable({ findings, ui }: { findings: Finding[]; ui: UiStrings }) {
   return (
-    <div className="grid gap-2.5 border-t border-white/[0.06] py-3.5 first:border-t-0 first:pt-0 sm:grid-cols-[118px_1fr_124px] sm:gap-4">
-      <div className="flex flex-wrap items-center gap-2 sm:block">
-        <span className="mono text-[11px] font-semibold text-accent">{finding.ruleId}</span>
-        <span
-          className={`mono ml-2 inline-flex rounded-md border px-1.5 py-0.5 text-[10px] tabular ${
-            finding.points > 0
-              ? 'border-accent/25 bg-accent/[0.07] text-accent'
-              : 'border-white/10 bg-white/[0.03] text-muted'
-          }`}
-        >
-          +{finding.points}
-        </span>
-        <span className="mono mt-1.5 hidden text-[9px] uppercase tracking-wider text-muted sm:block">
-          {finding.id}
-        </span>
-      </div>
-      <div className="min-w-0" dir="ltr">
-        <p className={`text-xs font-medium leading-relaxed text-white/90 ${urdu ? 'text-left' : ''}`}>
-          {finding.title}
-        </p>
-        <p className="mono mt-1 break-words text-[10.5px] leading-relaxed text-mist">
-          {finding.evidence}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-start gap-1.5 sm:flex-col sm:items-end">
-        <span
-          className={`mono rounded-full border px-2 py-0.5 text-[8.5px] uppercase tracking-[0.1em] ${
-            PROVENANCE_STYLES[provenanceLabel(finding)]
-          }`}
-        >
-          {provenanceLabel(finding)}
-        </span>
-        <span className="mono text-[9px] text-muted sm:mt-1" dir="ltr">
-          {finding.id}
-        </span>
-      </div>
+    <div className="mt-2.5 overflow-hidden rounded-xl border border-white/[0.07] bg-card/70" dir="ltr">
+      <table className="block w-full border-collapse text-left sm:table">
+        <caption className="sr-only">{ui.ruleLedger}</caption>
+        <thead className="hidden sm:table-header-group">
+          <tr className="border-b border-white/[0.07] bg-white/[0.02]">
+            <th scope="col" className="w-[112px] px-3 py-2 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
+              Rule
+            </th>
+            <th scope="col" className="px-3 py-2 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
+              Finding &amp; evidence
+            </th>
+            <th scope="col" className="w-[136px] px-3 py-2 font-mono text-[9px] font-medium uppercase tracking-[0.12em] text-muted">
+              Provenance
+            </th>
+          </tr>
+        </thead>
+        <tbody className="block divide-y divide-white/[0.06] sm:table-row-group">
+          {findings.map((finding) => (
+            <tr key={finding.id} className="grid gap-2 p-3 align-top sm:table-row sm:p-0">
+              <td className="block align-top sm:table-cell sm:px-3 sm:py-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mono text-[11px] font-semibold text-accent">{finding.ruleId}</span>
+                  <span
+                    className={`mono inline-flex rounded-md border px-1.5 py-0.5 text-[10px] tabular ${
+                      finding.points > 0
+                        ? 'border-accent/25 bg-accent/[0.07] text-accent'
+                        : 'border-white/10 bg-white/[0.03] text-muted'
+                    }`}
+                  >
+                    +{finding.points}
+                  </span>
+                </div>
+                <span className="mono mt-1 block text-[9px] uppercase tracking-wider text-muted">
+                  {finding.id}
+                </span>
+              </td>
+              <td className="block min-w-0 align-top sm:table-cell sm:px-3 sm:py-3">
+                <p className="text-xs font-medium leading-relaxed text-white/90">{finding.title}</p>
+                <p className="mono mt-1 break-words text-[10.5px] leading-relaxed text-mist">
+                  {finding.evidence}
+                </p>
+              </td>
+              <td className="block align-top sm:table-cell sm:px-3 sm:py-3">
+                <span
+                  className="mono inline-flex rounded-full border px-2 py-0.5 text-[8.5px] uppercase tracking-[0.08em]"
+                  style={provenancePillStyle(finding.provenance as Provenance)}
+                >
+                  {finding.provenance}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -168,8 +188,14 @@ function DnsPanel({ result, ui, urdu }: { result: AnalysisResult; ui: UiStrings;
       </p>
     );
   }
+  const hasSkipped = result.dns.some((domain) => domain.a.status === 'skipped');
   return (
     <div className="space-y-3">
+      {hasSkipped && (
+        <p className={`rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[10px] leading-relaxed text-muted ${urdu ? 'font-urdu leading-loose' : ''}`}>
+          {ui.dnsSkippedNote}
+        </p>
+      )}
       {result.dns.map((domain) => (
         <div key={domain.domain} className="rounded-xl border border-white/[0.07] bg-ink/60 p-3" dir="ltr">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -219,7 +245,7 @@ function DnsPanel({ result, ui, urdu }: { result: AnalysisResult; ui: UiStrings;
                 <span
                   className={`mono text-[8px] uppercase tracking-[0.1em] sm:text-right ${dnsStatusClass(record)}`}
                 >
-                  {dnsStatusLabel(record)}
+                  {dnsStatusLabel(record, ui)}
                   {record.status === 'unavailable' && (
                     <span className="sr-only"> {ui.dnsCheckUnavailable}</span>
                   )}
@@ -235,6 +261,46 @@ function DnsPanel({ result, ui, urdu }: { result: AnalysisResult; ui: UiStrings;
         </div>
       ))}
     </div>
+  );
+}
+
+function IndicatorChip({ indicator, ui, urdu }: { indicator: Indicator; ui: UiStrings; urdu: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    };
+  }, []);
+
+  const handleCopy = async () => {
+    const ok = await copyText(defangIndicator(indicator));
+    setCopied(ok);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label={`${ui.copy} ${indicator.type}: ${defangIndicator(indicator)}`}
+      title={`${ui.copy} · ${defangIndicator(indicator)}`}
+      className={`focus-ring inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-left transition-colors hover:border-accent/40 hover:bg-accent/[0.06] ${urdu ? 'font-urdu' : ''}`}
+    >
+      <span className="min-w-0">
+        <span className="mono block text-[8px] uppercase tracking-[0.12em] text-accent">
+          {indicator.type}
+        </span>
+        <span className="mono mt-0.5 block break-all text-[10px] text-mist">
+          {indicator.value}
+        </span>
+      </span>
+      <span className={`shrink-0 ${copied ? 'text-safe' : 'text-muted'}`} aria-hidden="true">
+        {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+      </span>
+    </button>
   );
 }
 
@@ -258,15 +324,12 @@ function IndicatorsPanel({ result, ui, urdu }: { result: AnalysisResult; ui: UiS
       </div>
       <div className="flex flex-wrap gap-2" dir="ltr">
         {result.indicators.map((indicator, index) => (
-          <span
+          <IndicatorChip
             key={`${indicator.type}-${indicator.normalized}-${index}`}
-            className="inline-flex max-w-full flex-col rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-left"
-          >
-            <span className="mono text-[8px] uppercase tracking-[0.12em] text-accent">
-              {indicator.type}
-            </span>
-            <span className="mono mt-0.5 break-all text-[10px] text-mist">{indicator.value}</span>
-          </span>
+            indicator={indicator}
+            ui={ui}
+            urdu={urdu}
+          />
         ))}
       </div>
     </div>
@@ -284,7 +347,7 @@ export function EvidencePanel({ result, lang, ui }: EvidencePanelProps) {
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
   return (
-    <div className="border-t border-white/[0.08] bg-[#05080F] p-4 sm:p-6">
+    <div className="border-t border-white/[0.07] bg-[#05080F] p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -311,18 +374,14 @@ export function EvidencePanel({ result, lang, ui }: EvidencePanelProps) {
         <ScoreWaterfall result={result} ui={ui} urdu={urdu} />
       </div>
 
-      <div className="mt-6">
+      <div className="mt-5">
         <h4 className={`font-mono text-[9px] uppercase tracking-[0.16em] text-muted ${urduClass} ${urdu ? 'text-[11px] tracking-normal' : ''}`}>
           {ui.ruleLedger}
         </h4>
-        <div className="mt-2.5">
-          {result.findings.map((finding) => (
-            <LedgerRow key={finding.id} finding={finding} urdu={urdu} />
-          ))}
-        </div>
+        <LedgerTable findings={result.findings} ui={ui} />
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+      <div className="mt-5 grid gap-5">
         <div>
           <h4 className={`font-mono text-[9px] uppercase tracking-[0.16em] text-muted ${urduClass} ${urdu ? 'text-[11px] tracking-normal' : ''}`}>
             {ui.dnsHeading}

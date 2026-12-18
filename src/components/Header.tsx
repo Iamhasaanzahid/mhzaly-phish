@@ -24,21 +24,24 @@ export function Header({ lang, onLanguageChange, view, onViewChange, historyCoun
   const urduClass = lang === 'urdu' ? 'font-urdu' : '';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-ink/90 backdrop-blur-md">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex items-center justify-between gap-2 py-2.5">
+    <>
+      <header className="sticky top-0 z-40 h-14 border-b border-white/[0.06] bg-ink/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-[560px] items-center justify-between gap-2 px-4">
           <button
             type="button"
             onClick={() => onViewChange('check')}
-            className="focus-ring rounded-lg text-start"
+            className="focus-ring flex min-h-[44px] min-w-0 items-center rounded-lg text-start"
             aria-label="MHZALY home"
           >
-            <Brand compact={lang === 'urdu'} />
+            <Brand tagline={ui.brandTagline} rtl={lang === 'urdu'} />
           </button>
           <LanguageToggle lang={lang} onChange={onLanguageChange} label={ui.langToggleLabel} />
         </div>
+      </header>
 
-        <nav aria-label="Main" className="-mx-1 flex items-center gap-1 overflow-x-auto pb-1.5 no-scrollbar">
+      {/* Navigation sits outside the 56px header so the header stays exact. */}
+      <nav aria-label="Main" className="border-b border-white/[0.06] bg-ink/70">
+        <div className="no-scrollbar mx-auto flex w-full max-w-[560px] items-center gap-1 overflow-x-auto px-4 py-1">
           {navItems.map((item) => {
             const active = view === item.view;
             return (
@@ -47,7 +50,7 @@ export function Header({ lang, onLanguageChange, view, onViewChange, historyCoun
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onViewChange(item.view)}
-                className={`focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${urduClass} ${
+                className={`focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${urduClass} ${
                   active
                     ? 'border-accent/30 bg-accent/[0.09] text-accent'
                     : 'border-transparent text-mist hover:bg-white/[0.04] hover:text-white'
@@ -67,8 +70,8 @@ export function Header({ lang, onLanguageChange, view, onViewChange, historyCoun
               </button>
             );
           })}
-        </nav>
-      </div>
-    </header>
+        </div>
+      </nav>
+    </>
   );
 }

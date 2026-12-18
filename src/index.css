@@ -64,9 +64,9 @@ body::before {
   z-index: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(0, 240, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 240, 255, 0.035) 1px, transparent 1px);
-  background-size: 42px 42px;
+    linear-gradient(rgba(0, 240, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.032) 1px, transparent 1px);
+  background-size: 24px 24px;
   mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.7) 55%, transparent 95%);
 }
 
@@ -128,10 +128,30 @@ textarea::placeholder {
 }
 
 .card {
-  border-radius: 1.25rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
   background: #0b111e;
   box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.9);
+}
+
+/* Evidence panel: animate height via grid rows; disabled for reduced motion. */
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms ease;
+}
+.collapse-grid.is-open {
+  grid-template-rows: 1fr;
+}
+.collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0s linear 320ms;
+}
+.collapse-grid.is-open > .collapse-inner {
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .focus-ring:focus-visible,
@@ -217,6 +237,10 @@ textarea:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .collapse-grid,
+  .collapse-inner {
+    transition: none !important;
   }
   *,
   *::before,

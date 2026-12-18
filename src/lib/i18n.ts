@@ -81,8 +81,12 @@ export interface UiStrings {
   clearInput: string;
   safeGuarantee: string;
   showDemo: string;
+  demoHint: string;
   copyReport: string;
   dnsSkippedNote: string;
+  dnsStatusOk: string;
+  dnsTimeout: string;
+  dnsError: string;
   scoreLabel: string;
   samplesLabel: string;
   sampleBadge: string;
@@ -117,9 +121,17 @@ export interface UiStrings {
   noIndicators: string;
   copyIndicators: string;
   copySummary: string;
+  copy: string;
   copied: string;
   copyFailed: string;
   evidenceNote: string;
+  evidenceLoading: string;
+  graphHeading: string;
+  graphHint: string;
+  graphAria: string;
+  zoomIn: string;
+  zoomOut: string;
+  resetZoom: string;
   legendSafe: string;
   legendDanger: string;
   dnsNoRecords: string;
@@ -168,6 +180,7 @@ export interface UiStrings {
   cardAdvice: string;
   cardFooter: string;
   cardTagline: string;
+  cardCheckedWith: string;
 }
 
 const RULES: Record<Language, RuleRef[]> = {
@@ -247,8 +260,12 @@ export const UI: Record<Language, UiStrings> = {
     clearInput: 'Text saaf karein',
     safeGuarantee: 'Yeh guarantee nahi hai. Phir bhi OTP, PIN ya CNIC kisi ko na dein.',
     showDemo: 'Show me a trap',
+    demoHint: 'Scripted demo with simulated lookups — every finding is labelled SIMULATED.',
     copyReport: 'Copy Markdown report',
     dnsSkippedNote: 'Live DNS sirf pehle 3 domains ka hua; baqi skip kar diye gaye.',
+    dnsStatusOk: 'OK',
+    dnsTimeout: 'TIMEOUT',
+    dnsError: 'ERROR',
     scoreLabel: 'Score',
     genericError:
       'Analysis mukammal nahi ho saka. Aap ka text kisi server par save nahi hua. Dobara koshish karein.',
@@ -304,10 +321,18 @@ export const UI: Record<Language, UiStrings> = {
     noIndicators: 'No URLs, domains, IPs, phone numbers or CNICs were extracted.',
     copyIndicators: 'Copy indicators',
     copySummary: 'Copy summary',
+    copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Copy nahi hua',
     evidenceNote:
       'Evidence is shown as plain text. Input is never rendered as HTML, and suspicious links are never made clickable. A failed live check says “check unavailable”; it is never turned into a guessed result.',
+    evidenceLoading: 'Evidence panel load ho raha hai…',
+    graphHeading: 'Evidence graph',
+    graphHint: 'Node par click karein to uska poora raasta highlight hoga. Drag se pan karein, buttons se zoom.',
+    graphAria: 'Evidence graph with four columns: input, rules, live signals and verdict',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    resetZoom: 'Reset view',
     legendSafe: 'safe',
     legendDanger: 'danger',
     dnsNoRecords: 'No records returned',
@@ -367,6 +392,7 @@ export const UI: Record<Language, UiStrings> = {
     cardAdvice: 'WHAT TO DO',
     cardFooter: 'mhzaly.pages.dev',
     cardTagline: 'PAKISTANI PHISHING CHECKER',
+    cardCheckedWith: 'Checked with MHZALY',
   },
   english: {
     langToggleLabel: 'Change language',
@@ -399,8 +425,12 @@ export const UI: Record<Language, UiStrings> = {
     clearInput: 'Clear text',
     safeGuarantee: 'This is not a guarantee. Still, never give your OTP, PIN or CNIC to anyone.',
     showDemo: 'Show me a trap',
+    demoHint: 'Scripted demo with simulated lookups — every finding is labelled SIMULATED.',
     copyReport: 'Copy Markdown report',
     dnsSkippedNote: 'Live DNS ran for the first 3 domains only; the rest were skipped.',
+    dnsStatusOk: 'OK',
+    dnsTimeout: 'TIMEOUT',
+    dnsError: 'ERROR',
     scoreLabel: 'Score',
     genericError:
       'The analysis could not finish. Your text was not saved anywhere. Please try again.',
@@ -456,10 +486,18 @@ export const UI: Record<Language, UiStrings> = {
     noIndicators: 'No URLs, domains, IPs, phone numbers or CNICs were extracted.',
     copyIndicators: 'Copy indicators',
     copySummary: 'Copy summary',
+    copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Copy failed',
     evidenceNote:
       'Evidence is shown as plain text. Input is never rendered as HTML, and suspicious links are never made clickable. A failed live check says “check unavailable”; it is never turned into a guessed result.',
+    evidenceLoading: 'Loading the evidence panel…',
+    graphHeading: 'Evidence graph',
+    graphHint: 'Click a node to highlight its full path. Drag to pan, use the buttons to zoom.',
+    graphAria: 'Evidence graph with four columns: input, rules, live signals and verdict',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    resetZoom: 'Reset view',
     legendSafe: 'safe',
     legendDanger: 'danger',
     dnsNoRecords: 'No records returned',
@@ -519,6 +557,7 @@ export const UI: Record<Language, UiStrings> = {
     cardAdvice: 'WHAT TO DO',
     cardFooter: 'mhzaly.pages.dev',
     cardTagline: 'PAKISTANI PHISHING CHECKER',
+    cardCheckedWith: 'Checked with MHZALY',
   },
   urdu: {
     langToggleLabel: 'زبان تبدیل کریں',
@@ -551,8 +590,12 @@ export const UI: Record<Language, UiStrings> = {
     clearInput: 'متن صاف کریں',
     safeGuarantee: 'یہ ضمانت نہیں ہے۔ پھر بھی OTP، PIN یا شناختی کارڈ کسی کو نہ دیں۔',
     showDemo: 'Show me a trap',
+    demoHint: 'نقلی ڈیمو — ہر نتیجہ SIMULATED کے لیبل کے ساتھ ہے۔',
     copyReport: 'Markdown رپورٹ کاپی کریں',
     dnsSkippedNote: 'لائیو DNS صرف پہلے 3 ڈومینز کے لیے چلا؛ باقی چھوڑ دیے گئے۔',
+    dnsStatusOk: 'ٹھیک',
+    dnsTimeout: 'ٹائم آؤٹ',
+    dnsError: 'خرابی',
     scoreLabel: 'اسکور',
     genericError: 'تجزیہ مکمل نہیں ہو سکا۔ آپ کا متن کہیں محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔',
     samplesLabel: 'نمونہ آزمائیں',
@@ -607,10 +650,18 @@ export const UI: Record<Language, UiStrings> = {
     noIndicators: 'کوئی URL، ڈومین، IP، فون نمبر یا شناختی کارڈ نہیں ملا۔',
     copyIndicators: 'اشارے کاپی کریں',
     copySummary: 'خلاصہ کاپی کریں',
+    copy: 'کاپی کریں',
     copied: 'کاپی ہو گیا',
     copyFailed: 'کاپی نہیں ہوا',
     evidenceNote:
       'شواہد سادہ متن کے طور پر دکھائے جاتے ہیں۔ ان پٹ کو کبھی HTML کے طور پر پیش نہیں کیا جاتا، اور مشکوک لنکس کلک کے قابل نہیں بنائے جاتے۔ ناکام لائیو چیک «چیک دستیاب نہیں» کہتا ہے؛ اسے کبھی اندازے میں نہیں بدلا جاتا۔',
+    evidenceLoading: 'شواہد کا پینل لوڈ ہو رہا ہے…',
+    graphHeading: 'شواہد کا گراف',
+    graphHint: 'کسی نوڈ پر کلک کریں تو پورا راستہ نمایاں ہوگا۔ گھسیٹ کر پین کریں، بٹنوں سے زوم کریں۔',
+    graphAria: 'شواہد کا گراف: ان پٹ، اصول، لائیو اشارے اور فیصلہ',
+    zoomIn: 'زوم اِن',
+    zoomOut: 'زوم آؤٹ',
+    resetZoom: 'منظر بحال کریں',
     legendSafe: 'محفوظ',
     legendDanger: 'خطرہ',
     dnsNoRecords: 'کوئی ریکارڈ نہیں ملا',
@@ -668,6 +719,7 @@ export const UI: Record<Language, UiStrings> = {
     cardAdvice: 'کیا کریں',
     cardFooter: 'mhzaly.pages.dev',
     cardTagline: 'پاکستانی فشنگ چیکر',
+    cardCheckedWith: 'Checked with MHZALY',
   },
 };
 

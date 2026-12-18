@@ -34,9 +34,18 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 - `RULE MATCH` — deterministic rule, computed locally
 - `SIMULATED` — scripted demo only (Tier 3)
 
+## What Tier 2 adds
+
+- **Exact mobile UI spec**: one centred column (max 560 px), 56 px header, 140 px textarea, `used / 8000` counter, clear (x), 52 px primary button, 40 px sample chips, 20 px verdict card with a 6 px coloured left border, 28 px verdict word, JetBrains Mono score, "Kya karein" box, animated evidence panel, exact footer.
+- **Language toggle** (Roman Urdu / اردو / English) with RTL support and a persisted choice.
+- **Local history** (max 50, deduplicated, clearable) and safe clipboard copy.
+- **Share card** (1080 × 1350 PNG): verdict colour band, 96 px verdict word, up to 2 reasons at 44 px, defanged indicators, "Checked with MHZALY" + site URL; Web Share with files when available, otherwise PNG download.
+- **Error boundary** with a friendly "Dobara koshish karein" retry, lazy-loaded evidence/share code, and a dev/production `/api/rdap` proxy.
+- **Accessibility**: `role="status"` + `aria-live="polite"`, 2 px cyan focus ring, 44 px touch targets, skip link, reduced-motion support.
+
 ## Privacy
 
-Your text is analysed in your browser and is never uploaded. Only **domain names** leave the device: to public DNS resolvers (Cloudflare / Google DoH) and to our RDAP proxy for domain age. Suspicious links are shown as plain text and are never made clickable. There is no HTML injection (`dangerouslySetInnerHTML` is not used anywhere).
+Your text is analysed in your browser and is never uploaded. Only **domain names** leave the device: to public DNS resolvers (Cloudflare / Google DoH) and to our same-origin RDAP proxy for domain age. Suspicious links are shown as plain text and are never made clickable. There is no HTML injection (`dangerouslySetInnerHTML` is not used anywhere), no analytics and no cookies.
 
 ## Real vs heuristic
 
@@ -83,12 +92,13 @@ npx wrangler pages deploy dist --project-name mhzaly
 ## Tiers
 
 - **Tier 1** — core checker: paste, verdict, reasons, "Kya karein", evidence panel, sample inputs, privacy note.
-- **Tier 2** — share card + Web Share API, language toggle (Roman Urdu / Urdu / English with RTL), local history, copy, About.
+- **Tier 2 (done)** — exact mobile UI, share card + Web Share API, language toggle (Roman Urdu / Urdu / English with RTL), local history, copy, About, error boundary.
 - **Tier 3** — RDAP domain age, evidence graph, "Show me a trap" simulated demo, Markdown report.
 
-## Verification
+## Verification (Tier 2)
 
 - `npx tsc --noEmit` — clean
-- `npx vitest run` — 55 tests across classification, rules, DNS, analysis
-- `npm run build` — initial JS is 25.67 kB gzip (app chunk) + 45.26 kB gzip (React), under the 250 kB budget
-- Mobile layout checked at 360 px
+- `npx vitest run` — 124 tests across classification, rules, DNS, analysis, fixtures, edge cases, defang/history/i18n/share card, RDAP and UI components
+- `npm run build` — initial JS is **36.11 kB gzip** (app) + **45.26 kB gzip** (React) = **81.37 kB gzip**, under the 250 kB budget. Evidence panel (3.29 kB), share modal/card (5.25 kB) and shared defang helper (0.61 kB) are lazy/shared chunks; CSS is 6.45 kB gzip.
+- Mobile layout verified at **360 px, 390 px and 768 px** in Chromium: no horizontal scroll, 56 px header, 140 px textarea, 52 px button, 20 px/6 px verdict card, RTL Urdu, evidence animation, share PNG (1080 × 1350), history/About and clean console (no errors or warnings).
+- Lighthouse: see the Tier 3 section / final audit for the latest result. If the audit cannot run in this environment, the manual checklist above is the honest fallback.

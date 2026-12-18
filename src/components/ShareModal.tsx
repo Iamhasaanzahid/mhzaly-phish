@@ -92,27 +92,35 @@ export function ShareModal({ result, lang, ui, onClose }: ShareModalProps) {
     setStatus(ok ? ui.copied : ui.copyFailed);
   };
 
+  /**
+   * Native share only when the browser can share the PNG file itself
+   * (navigator.share + navigator.canShare({ files })). Otherwise download
+   * the PNG so the user can send it manually.
+   */
   const handleShare = async () => {
     const summary = buildShareText(result, lang);
-    const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-    if (!canNativeShare) {
-      // Fallback: download the PNG card and tell the user.
+    const canNativeShare =
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function' &&
+      typeof navigator.canShare === 'function';
+    if (!canNativeShare || !blob || typeof File === 'undefined') {
       if (downloadCard()) setStatus(ui.shareFallback);
-      else {
-        const ok = await copyText(summary);
-        setStatus(ok ? ui.copied : ui.shareFailed);
-      }
+      else setStatus(ui.shareFailed);
+      return;
+    }
+    const file = new File([blob], cardFileName(result), { type: 'image/png' });
+    if (!navigator.canShare({ files: [file] })) {
+      if (downloadCard()) setStatus(ui.shareFallback);
+      else setStatus(ui.shareFailed);
       return;
     }
     try {
-      const shareData: ShareData = { title: 'MHZALY verdict', text: summary };
-      if (blob && typeof File !== 'undefined') {
-        const file = new File([blob], cardFileName(result), { type: 'image/png' });
-        if (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] })) {
-          shareData.files = [file];
-        }
-      }
-      await navigator.share(shareData);
+      await navigator.share({
+        title: 'MHZALY verdict',
+        text: summary,
+        files: [file],
+      });
+      setStatus(null);
     } catch (error) {
       const name = error instanceof Error ? error.name : '';
       if (name === 'AbortError') {
@@ -148,7 +156,7 @@ export function ShareModal({ result, lang, ui, onClose }: ShareModalProps) {
             type="button"
             onClick={onClose}
             aria-label={ui.close}
-            className="focus-ring rounded-lg border border-white/10 bg-white/[0.03] p-2 text-mist transition-colors hover:text-white"
+            className="focus-ring inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-mist transition-colors hover:text-white"
           >
             <CloseIcon size={16} />
           </button>
@@ -184,8 +192,8 @@ export function ShareModal({ result, lang, ui, onClose }: ShareModalProps) {
           <button
             type="button"
             onClick={() => void handleShare()}
-            disabled={preparing}
-            className={`focus-ring inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-3 text-xs font-bold text-ink transition-colors hover:bg-[#65f6ff] disabled:cursor-wait disabled:opacity-60 ${urduClass} ${lang === 'urdu' ? 'text-sm' : ''}`}
+            disabled={preparing || !objectUrl}
+            className={`focus-ring inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-3 py-3 text-xs font-bold text-ink transition-colors hover:bg-[#65f6ff] disabled:cursor-wait disabled:opacity-60 ${urduClass} ${lang === 'urdu' ? 'text-sm' : ''}`}
           >
             <ShareIcon size={15} />
             {ui.shareNative}
@@ -194,7 +202,7 @@ export function ShareModal({ result, lang, ui, onClose }: ShareModalProps) {
             type="button"
             onClick={handleDownload}
             disabled={preparing || !objectUrl}
-            className={`focus-ring inline-flex items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-3 text-xs font-semibold text-white transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-wait disabled:opacity-50 ${urduClass} ${lang === 'urdu' ? 'text-sm' : ''}`}
+            className={`focus-ring inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-3 text-xs font-semibold text-white transition-colors hover:border-accent/40 hover:text-accent disabled:cursor-wait disabled:opacity-50 ${urduClass} ${lang === 'urdu' ? 'text-sm' : ''}`}
           >
             <DownloadIcon size={15} />
             {ui.downloadPng}
@@ -204,7 +212,7 @@ export function ShareModal({ result, lang, ui, onClose }: ShareModalProps) {
         <button
           type="button"
           onClick={() => void handleCopySummary()}
-          className={`focus-ring mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[11px] font-medium text-mist transition-colors hover:border-accent/30 hover:text-accent ${urduClass}`}
+          className={`focus-ring mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5 text-[11px] font-medium text-mist transition-colors hover:border-accent/30 hover:text-accent ${urduClass}`}
         >
           <CopyIcon size={13} />
           {ui.copySummary}

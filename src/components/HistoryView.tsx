@@ -54,7 +54,7 @@ export function HistoryView({ entries, lang, ui, onRecheck, onClear }: HistoryVi
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className={`focus-ring inline-flex items-center gap-1.5 rounded-xl border border-dangerous/30 bg-dangerous/[0.07] px-3 py-2 text-[11px] font-semibold text-red-200 transition-colors hover:bg-dangerous/[0.14] ${urduClass}`}
+            className={`focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-dangerous/30 bg-dangerous/[0.07] px-3 py-2 text-[11px] font-semibold text-red-200 transition-colors hover:bg-dangerous/[0.14] ${urduClass}`}
           >
             <TrashIcon size={13} />
             {ui.clearHistory}
@@ -78,14 +78,14 @@ export function HistoryView({ entries, lang, ui, onRecheck, onClear }: HistoryVi
                 setConfirming(false);
                 onClear();
               }}
-              className={`focus-ring rounded-lg bg-dangerous px-3 py-1.5 text-[11px] font-bold text-white transition-opacity hover:opacity-90 ${urduClass}`}
+              className={`focus-ring inline-flex min-h-[44px] items-center rounded-lg bg-dangerous px-3.5 py-2 text-[11px] font-bold text-white transition-opacity hover:opacity-90 ${urduClass}`}
             >
               {ui.confirmYes}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className={`focus-ring rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-mist hover:text-white ${urduClass}`}
+              className={`focus-ring inline-flex min-h-[44px] items-center rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-2 text-[11px] font-semibold text-mist hover:text-white ${urduClass}`}
             >
               {ui.cancel}
             </button>

@@ -25,7 +25,7 @@ export function LanguageToggle({ lang, onChange, label }: LanguageToggleProps) {
             aria-label={meta.label}
             aria-pressed={active}
             onClick={() => onChange(code)}
-            className={`focus-ring rounded-full px-2.5 py-1 text-[10px] leading-none transition-colors ${
+            className={`focus-ring inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-2 text-[10px] leading-none transition-colors ${
               code === 'urdu' ? 'font-urdu text-[11px]' : 'font-mono'
             } ${
               active

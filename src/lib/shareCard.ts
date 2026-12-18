@@ -5,6 +5,15 @@ import { getUi, localized, secondaryLocalized } from './i18n';
 
 export const SHARE_CARD_WIDTH = 1080;
 export const SHARE_CARD_HEIGHT = 1350;
+export const SHARE_CARD_PAD = 72;
+export const SHARE_CARD_INNER_WIDTH = SHARE_CARD_WIDTH - SHARE_CARD_PAD * 2;
+export const SHARE_CARD_VERDICT_SIZE = 96;
+export const SHARE_CARD_REASON_SIZE = 44;
+export const SHARE_CARD_REASON_MAX_LINES = 3;
+export const SHARE_CARD_REASON_LINE_HEIGHT = 54;
+export const SHARE_CARD_REASON_RTL_LINE_HEIGHT = 60;
+export const SHARE_CARD_FOOTER = 'Checked with MHZALY';
+export const SHARE_CARD_SITE = 'mhzaly.pages.dev';
 
 const SANS = '"Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -42,12 +51,15 @@ export function buildShareText(result: AnalysisResult, lang: Language): string {
   }
   lines.push('');
   if (result.simulated) lines.push('SIMULATED demo — not a real analysis.');
-  lines.push('Check yours: mhzaly.pages.dev');
-  lines.push('Built for Banao Express');
+  lines.push(`${SHARE_CARD_FOOTER} · ${SHARE_CARD_SITE}`);
   return lines.join('\n');
 }
 
-/** Wrap text to maxWidth using the current ctx font; returns at most maxLines with ellipsis. */
+/**
+ * Wrap text to maxWidth using the current ctx font; returns at most maxLines
+ * with ellipsis. Very long unbroken tokens (URLs, IDs) are hard-broken so a
+ * single word can never overflow the card.
+ */
 export function wrapLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -55,23 +67,53 @@ export function wrapLines(
   maxLines: number,
 ): string[] {
   const clean = oneLine(text);
-  if (!clean || maxLines <= 0) return [];
-  const words = clean.split(' ');
+  if (!clean || maxLines <= 0 || maxWidth <= 0) return [];
   const all: string[] = [];
   let current = '';
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (!current || ctx.measureText(candidate).width <= maxWidth) {
-      current = candidate;
-    } else {
-      all.push(current);
-      current = word;
+  const pushLine = (line: string) => {
+    if (line) all.push(line);
+  };
+
+  for (const rawWord of clean.split(' ')) {
+    if (!rawWord) continue;
+    if (ctx.measureText(rawWord).width <= maxWidth) {
+      const candidate = current ? `${current} ${rawWord}` : rawWord;
+      if (!current || ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        pushLine(current);
+        current = rawWord;
+      }
+      continue;
     }
+
+    // The word itself is wider than the box: hard-break it by characters.
+    let remainder = rawWord;
+    const chunks: string[] = [];
+    while (remainder.length > 1 && ctx.measureText(remainder).width > maxWidth) {
+      let cut = remainder.length - 1;
+      while (cut > 1 && ctx.measureText(remainder.slice(0, cut)).width > maxWidth) cut -= 1;
+      chunks.push(remainder.slice(0, cut));
+      remainder = remainder.slice(cut);
+    }
+    if (remainder) chunks.push(remainder);
+    if (chunks.length === 0) continue;
+    if (current) {
+      pushLine(current);
+      current = '';
+    }
+    for (let index = 0; index < chunks.length - 1; index += 1) {
+      const chunk = chunks[index];
+      if (chunk) pushLine(chunk);
+    }
+    current = chunks[chunks.length - 1] ?? '';
   }
-  if (current) all.push(current);
+  if (current) pushLine(current);
+  if (all.length === 0) return [];
+
   if (all.length <= maxLines) return all;
   const kept = all.slice(0, maxLines);
-  let last = `${kept[maxLines - 1]}…`;
+  let last = `${kept[maxLines - 1] ?? ''}…`;
   while (last.length > 1 && ctx.measureText(last).width > maxWidth) {
     last = `${last.slice(0, -2).trimEnd()}…`;
   }
@@ -79,7 +121,7 @@ export function wrapLines(
   return kept;
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+export function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   const clean = oneLine(text);
   if (ctx.measureText(clean).width <= maxWidth) return clean;
   let fitted = `${clean}…`;
@@ -160,6 +202,118 @@ function drawEmblem(ctx: CanvasRenderingContext2D, x: number, y: number, size: n
   ctx.restore();
 }
 
+export interface ShareCardReasonLayout {
+  index: number;
+  ruleId: string;
+  points: number;
+  categoryColor: string;
+  lines: string[];
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  lineHeight: number;
+  firstBaseline: number;
+  lastBaseline: number;
+}
+
+export interface ShareCardLayout {
+  width: number;
+  height: number;
+  pad: number;
+  innerWidth: number;
+  bandHeight: number;
+  reasons: ShareCardReasonLayout[];
+  adviceLines: string[];
+  adviceFirstBaseline: number;
+  adviceLineHeight: number;
+  footerDividerY: number;
+  footerBaseline: number;
+  reasonsEndY: number;
+}
+
+/**
+ * Pure-ish layout for the share card: uses ctx.measureText with the correct
+ * fonts, returns exact boxes and wrapped lines. Tests use it to assert that
+ * long reasons never leave their boxes and never overlap the footer.
+ */
+export function layoutShareCard(
+  ctx: CanvasRenderingContext2D,
+  result: AnalysisResult,
+  lang: Language,
+): ShareCardLayout {
+  const W = SHARE_CARD_WIDTH;
+  const H = SHARE_CARD_HEIGHT;
+  const pad = SHARE_CARD_PAD;
+  const innerW = SHARE_CARD_INNER_WIDTH;
+  const isRtl = lang === 'urdu';
+  const boxX = pad;
+  const reasonsStartY = 472;
+  const reasonGap = 16;
+  const reasonInnerPad = 26;
+  const lineHeight = isRtl ? SHARE_CARD_REASON_RTL_LINE_HEIGHT : SHARE_CARD_REASON_LINE_HEIGHT;
+  const firstBaselineOffset = 96;
+  const bottomPad = 26;
+
+  const reasons: ShareCardReasonLayout[] = [];
+  let y = reasonsStartY;
+  result.reasons.slice(0, 2).forEach((reason, index) => {
+    const finding = result.findings.find((item) => item.id === reason.findingId);
+    const categoryColor = CATEGORY_COLORS[finding?.category ?? 'observation'] ?? '#00F0FF';
+    const reasonText = defangText(oneLine(localized(reason.text, lang)));
+
+    ctx.save();
+    ctx.font = isRtl ? `500 ${SHARE_CARD_REASON_SIZE}px ${URDU}` : `600 ${SHARE_CARD_REASON_SIZE}px ${SANS}`;
+    const lines = wrapLines(ctx, reasonText, innerW - reasonInnerPad * 2, SHARE_CARD_REASON_MAX_LINES);
+    ctx.restore();
+    const lineCount = Math.max(1, lines.length);
+    const height = firstBaselineOffset + (lineCount - 1) * lineHeight + bottomPad;
+    const firstBaseline = y + firstBaselineOffset;
+    reasons.push({
+      index,
+      ruleId: reason.ruleId,
+      points: reason.points,
+      categoryColor,
+      lines,
+      x: boxX,
+      y,
+      width: innerW,
+      height,
+      lineHeight,
+      firstBaseline,
+      lastBaseline: firstBaseline + (lineCount - 1) * lineHeight,
+    });
+    y += height + reasonGap;
+  });
+
+  const reasonsEndY = reasons.length ? y - reasonGap : reasonsStartY;
+
+  ctx.save();
+  ctx.font = isRtl ? `500 25px ${URDU}` : `500 27px ${SANS}`;
+  const adviceLines = wrapLines(
+    ctx,
+    defangText(oneLine(localized(result.advice, lang))),
+    innerW,
+    2,
+  );
+  ctx.restore();
+
+  return {
+    width: W,
+    height: H,
+    pad,
+    innerWidth: innerW,
+    bandHeight: 18,
+    reasons,
+    adviceLines,
+    adviceFirstBaseline: 1082,
+    adviceLineHeight: 36,
+    footerDividerY: 1236,
+    footerBaseline: 1288,
+    reasonsEndY,
+  };
+}
+
 /** Draw the 1080×1350 share card. Pure canvas calls, no DOM access beyond ctx. */
 export function drawShareCard(
   ctx: CanvasRenderingContext2D,
@@ -168,14 +322,15 @@ export function drawShareCard(
 ): void {
   const W = SHARE_CARD_WIDTH;
   const H = SHARE_CARD_HEIGHT;
+  const pad = SHARE_CARD_PAD;
+  const innerW = SHARE_CARD_INNER_WIDTH;
   const ui = getUi(lang);
   const meta = VERDICT_META[result.verdict];
   const isRtl = lang === 'urdu';
-  const pad = 72;
   const leftX = pad;
   const rightX = W - pad;
-  const innerW = W - pad * 2;
   const textX = isRtl ? rightX : leftX;
+  const layout = layoutShareCard(ctx, result, lang);
 
   ctx.save();
   ctx.clearRect(0, 0, W, H);
@@ -192,7 +347,7 @@ export function drawShareCard(
   ctx.fillRect(0, 0, W, H);
 
   // Subtle war-room grid
-  ctx.strokeStyle = 'rgba(0,240,255,0.045)';
+  ctx.strokeStyle = 'rgba(0,240,255,0.04)';
   ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 60) {
     ctx.beginPath();
@@ -207,109 +362,92 @@ export function drawShareCard(
     ctx.stroke();
   }
 
-  // Verdict color bar
+  // Verdict color band across the top
   ctx.fillStyle = meta.color;
-  ctx.fillRect(0, 0, W, 14);
+  ctx.fillRect(0, 0, W, layout.bandHeight);
 
   // Header
-  drawEmblem(ctx, leftX, 46, 60);
+  drawEmblem(ctx, leftX, 62, 62);
   const brandX = leftX + 80;
   ctx.direction = 'ltr';
   ctx.textAlign = 'left';
-  ctx.font = `700 40px ${SANS}`;
+  ctx.font = `700 46px ${SANS}`;
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText('MHZALY', brandX, 90);
+  ctx.fillText('MHZALY', brandX, 104);
   ctx.fillStyle = '#8194AD';
-  ctx.font = isRtl ? `500 21px ${URDU}` : `500 17px ${MONO}`;
-  ctx.fillText(ui.cardTagline, brandX + (isRtl ? 2 : 0), isRtl ? 126 : 122);
+  ctx.font = isRtl ? `500 18px ${URDU}` : `500 17px ${MONO}`;
+  ctx.fillText(ui.cardTagline, brandX + (isRtl ? 2 : 0), 138);
 
   ctx.textAlign = 'right';
   ctx.font = `600 17px ${MONO}`;
   ctx.fillStyle = '#00F0FF';
-  ctx.fillText('No login · Browser-first', rightX, 86);
+  ctx.fillText(ui.builtFor, rightX, 104);
   ctx.fillStyle = '#8194AD';
-  ctx.font = `500 16px ${MONO}`;
-  ctx.fillText('Built for Banao Express', rightX, 116);
+  ctx.font = `500 15px ${MONO}`;
+  ctx.fillText(ui.brandTagline, rightX, 132);
 
   ctx.strokeStyle = 'rgba(255,255,255,0.08)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(pad, 162);
-  ctx.lineTo(W - pad, 162);
+  ctx.moveTo(pad, 160);
+  ctx.lineTo(W - pad, 160);
   ctx.stroke();
 
   // Verdict label
   ctx.direction = isRtl ? 'rtl' : 'ltr';
   ctx.textAlign = isRtl ? 'right' : 'left';
-  ctx.font = isRtl ? `600 24px ${URDU}` : `600 18px ${MONO}`;
+  ctx.font = isRtl ? `600 22px ${URDU}` : `600 18px ${MONO}`;
   ctx.fillStyle = '#8194AD';
-  ctx.fillText(
-    `${ui.cardVerdict} · ${result.inputKind}`,
-    textX,
-    isRtl ? 198 : 208,
-  );
+  ctx.fillText(`${ui.cardVerdict} · ${result.inputKind}`, textX, 204);
 
-  // Big verdict word
+  // Big verdict word at 96px
   ctx.fillStyle = meta.color;
-  if (isRtl) {
-    ctx.font = `700 72px ${URDU}`;
-    ctx.fillText(meta.urduLabel, textX, 334);
-  } else {
-    ctx.font = `800 92px ${SANS}`;
-    ctx.fillText(meta.label, textX, 302);
-  }
-
-  // Score, opposite side
-  const scoreX = isRtl ? leftX : rightX;
-  const scoreText = String(result.score);
-  ctx.direction = 'ltr';
-  ctx.textAlign = isRtl ? 'left' : 'right';
-  ctx.font = `800 100px ${SANS}`;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(scoreText, scoreX, 298);
-  const scoreW = ctx.measureText(scoreText).width;
-  ctx.font = `500 22px ${MONO}`;
-  ctx.fillStyle = '#8194AD';
-  if (isRtl) {
-    ctx.textAlign = 'left';
-    ctx.fillText('/100', scoreX + scoreW + 10, 296);
-  } else {
-    ctx.textAlign = 'right';
-    ctx.fillText('/100', scoreX - scoreW - 10, 296);
-  }
-
-  // Headline (primary, max 2 lines)
+  ctx.font = isRtl ? `700 ${SHARE_CARD_VERDICT_SIZE}px ${URDU}` : `800 ${SHARE_CARD_VERDICT_SIZE}px ${SANS}`;
   ctx.direction = isRtl ? 'rtl' : 'ltr';
   ctx.textAlign = isRtl ? 'right' : 'left';
-  ctx.font = isRtl ? `600 34px ${URDU}` : `700 40px ${SANS}`;
+  const scoreText = String(result.score);
+  ctx.font = `800 82px ${SANS}`;
+  const scoreWidth = ctx.measureText(scoreText).width;
+  ctx.font = `500 24px ${MONO}`;
+  const scoreUnitWidth = ctx.measureText('/100').width;
+  const verdictMaxWidth = innerW - scoreWidth - scoreUnitWidth - 52;
+  ctx.fillStyle = meta.color;
+  ctx.font = isRtl ? `700 ${SHARE_CARD_VERDICT_SIZE}px ${URDU}` : `800 ${SHARE_CARD_VERDICT_SIZE}px ${SANS}`;
+  const verdictWord = isRtl ? meta.urduLabel : meta.label;
+  ctx.fillText(fitText(ctx, verdictWord, Math.max(240, verdictMaxWidth)), textX, 300);
+
+  // Score block (always LTR)
+  ctx.direction = 'ltr';
+  ctx.textAlign = 'right';
+  ctx.font = `500 16px ${MONO}`;
+  ctx.fillStyle = '#8194AD';
+  ctx.fillText(ui.scoreLabel, rightX, 204);
+  ctx.font = `800 82px ${SANS}`;
   ctx.fillStyle = '#FFFFFF';
-  const headlineLines = wrapLines(ctx, localized(result.headline, lang), innerW, 2);
-  const headlineLineHeight = isRtl ? 48 : 44;
-  let headlineY = isRtl ? 412 : 376;
-  for (const line of headlineLines) {
-    ctx.fillText(line, textX, headlineY);
-    headlineY += headlineLineHeight;
-  }
+  ctx.fillText(scoreText, rightX, 300);
+  ctx.font = `500 24px ${MONO}`;
+  ctx.fillStyle = '#8194AD';
+  ctx.fillText('/100', rightX - scoreWidth - 8, 300);
 
-  // Secondary headline in English (non-Urdu cards only; Urdu cards stay compact)
-  const secondary = secondaryLocalized(result.headline, lang);
-  if (!isRtl && secondary.text) {
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.font = `500 25px ${SANS}`;
-    ctx.fillStyle = '#9FB1C8';
-    const secondaryY = headlineLines.length >= 2 ? 484 : 470;
-    ctx.fillText(fitText(ctx, secondary.text, innerW), leftX, secondaryY);
-  }
+  // Headline (one line, defanged-friendly)
+  ctx.direction = isRtl ? 'rtl' : 'ltr';
+  ctx.textAlign = isRtl ? 'right' : 'left';
+  ctx.font = isRtl ? `600 34px ${URDU}` : `700 34px ${SANS}`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(
+    fitText(ctx, defangText(localized(result.headline, lang)), innerW),
+    textX,
+    352,
+  );
 
-  // Risk bar
-  const barY = 502;
-  const barH = 14;
-  roundRectPath(ctx, leftX, barY, innerW, barH, 7);
+  // Risk bar with 25/50 markers
+  const barY = 384;
+  const barH = 12;
+  roundRectPath(ctx, leftX, barY, innerW, barH, 6);
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
   ctx.fill();
   const fillW = Math.max((result.score / 100) * innerW, 14);
-  roundRectPath(ctx, leftX, barY, fillW, barH, 7);
+  roundRectPath(ctx, leftX, barY, fillW, barH, 6);
   ctx.fillStyle = meta.color;
   ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
@@ -318,130 +456,95 @@ export function drawShareCard(
 
   // Reasons label
   ctx.fillStyle = '#00F0FF';
-  if (isRtl) {
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-    ctx.font = `600 24px ${URDU}`;
-    ctx.fillText(ui.cardWhy(result.reasons.length), rightX, 558);
-  } else {
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.font = `600 18px ${MONO}`;
-    ctx.fillText(ui.cardWhy(result.reasons.length), leftX, 552);
-  }
+  ctx.direction = isRtl ? 'rtl' : 'ltr';
+  ctx.textAlign = isRtl ? 'right' : 'left';
+  ctx.font = isRtl ? `600 22px ${URDU}` : `600 18px ${MONO}`;
+  ctx.fillText(ui.cardWhy(layout.reasons.length), textX, 452);
 
-  // Reason boxes
-  const reasons = result.reasons.slice(0, 3);
-  const boxX = pad;
-  const boxW = innerW;
-  const boxH = isRtl ? 146 : 152;
-  const gap = isRtl ? 6 : 10;
-  let boxY = isRtl ? 574 : 572;
-  reasons.forEach((reason, index) => {
-    const finding = result.findings.find((item) => item.id === reason.findingId);
-    const categoryColor = CATEGORY_COLORS[finding?.category ?? 'observation'] ?? '#00F0FF';
-    roundRectPath(ctx, boxX, boxY, boxW, boxH, 20);
+  // Reason boxes (up to 2, 44px auto-wrapped, defanged)
+  for (const reason of layout.reasons) {
+    roundRectPath(ctx, reason.x, reason.y, reason.width, reason.height, 20);
     ctx.fillStyle = 'rgba(255,255,255,0.03)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.strokeStyle = 'rgba(148,163,184,0.16)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     // Category strip
-    roundRectPath(ctx, boxX, boxY + 22, 6, boxH - 44, 3);
-    ctx.fillStyle = categoryColor;
+    roundRectPath(ctx, reason.x, reason.y + 22, 6, reason.height - 44, 3);
+    ctx.fillStyle = reason.categoryColor;
     ctx.fill();
 
-    // Top row: number + rule id + points
-    const innerPad = 26;
-    const topBaseline = boxY + (isRtl ? 36 : 40);
+    // Top row (LTR metadata)
     ctx.direction = 'ltr';
-    ctx.font = `700 18px ${MONO}`;
+    ctx.font = `700 19px ${MONO}`;
     ctx.fillStyle = '#00F0FF';
     ctx.textAlign = 'left';
-    ctx.fillText(`${String(index + 1).padStart(2, '0')}`, boxX + innerPad, topBaseline);
+    ctx.fillText(String(reason.index + 1).padStart(2, '0'), reason.x + 26, reason.y + 34);
     ctx.fillStyle = '#EAF1FB';
-    ctx.fillText(reason.ruleId, boxX + innerPad + 40, topBaseline);
+    ctx.fillText(reason.ruleId, reason.x + 66, reason.y + 34);
     ctx.textAlign = 'right';
     ctx.font = `600 16px ${MONO}`;
     ctx.fillStyle = reason.points > 0 ? '#9FB1C8' : '#8194AD';
-    ctx.fillText(`+${reason.points} PTS`, boxX + boxW - innerPad, topBaseline);
+    ctx.fillText(`+${reason.points} PTS`, reason.x + reason.width - 26, reason.y + 34);
     ctx.strokeStyle = 'rgba(255,255,255,0.06)';
     ctx.beginPath();
-    ctx.moveTo(boxX + innerPad + 126, boxY + (isRtl ? 42 : 44));
-    ctx.lineTo(boxX + boxW - innerPad, boxY + (isRtl ? 42 : 44));
+    ctx.moveTo(reason.x + 26, reason.y + 48);
+    ctx.lineTo(reason.x + reason.width - 26, reason.y + 48);
     ctx.stroke();
 
-    // Reason text
-    const reasonText = defangText(oneLine(localized(reason.text, lang)));
+    // Reason lines
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.font = isRtl ? `500 22px ${URDU}` : `500 26px ${SANS}`;
+    ctx.font = isRtl
+      ? `500 ${SHARE_CARD_REASON_SIZE}px ${URDU}`
+      : `600 ${SHARE_CARD_REASON_SIZE}px ${SANS}`;
     ctx.fillStyle = '#F2F7FD';
-    const textMaxW = boxW - innerPad * 2;
-    const lines = wrapLines(ctx, reasonText, textMaxW, isRtl ? 2 : 3);
-    let lineY = boxY + (isRtl ? 80 : 78);
-    for (const line of lines) {
-      ctx.fillText(line, isRtl ? boxX + boxW - innerPad : boxX + innerPad, lineY);
-      lineY += isRtl ? 36 : 30;
-    }
-    boxY += boxH + gap;
-  });
+    reason.lines.forEach((line, lineIndex) => {
+      const lineX = isRtl ? reason.x + reason.width - 26 : reason.x + 26;
+      ctx.fillText(line, lineX, reason.firstBaseline + lineIndex * reason.lineHeight);
+    });
+  }
 
   // Advice
   ctx.fillStyle = '#00F0FF';
-  if (isRtl) {
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-    ctx.font = `600 22px ${URDU}`;
-    ctx.fillText(ui.cardAdvice, rightX, 1072);
-  } else {
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.font = `600 18px ${MONO}`;
-    ctx.fillText(ui.cardAdvice, leftX, 1088);
-  }
-  ctx.font = isRtl ? `500 20px ${URDU}` : `500 24px ${SANS}`;
-  ctx.fillStyle = '#C9D6E6';
   ctx.direction = isRtl ? 'rtl' : 'ltr';
   ctx.textAlign = isRtl ? 'right' : 'left';
-  const adviceLines = wrapLines(
-    ctx,
-    defangText(oneLine(localized(result.advice, lang))),
-    innerW,
-    3,
-  );
-  let adviceY = isRtl ? 1118 : 1122;
-  for (const line of adviceLines) {
-    ctx.fillText(line, textX, adviceY);
-    adviceY += isRtl ? 36 : 31;
-  }
+  ctx.font = isRtl ? `600 21px ${URDU}` : `600 18px ${MONO}`;
+  ctx.fillText(ui.cardAdvice, textX, 1042);
+  ctx.font = isRtl ? `500 25px ${URDU}` : `500 27px ${SANS}`;
+  ctx.fillStyle = '#C9D6E6';
+  layout.adviceLines.forEach((line, lineIndex) => {
+    ctx.fillText(line, textX, layout.adviceFirstBaseline + lineIndex * layout.adviceLineHeight);
+  });
 
   // Indicators (defanged)
   if (result.indicators.length > 0) {
     ctx.direction = 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
-    ctx.font = `500 19px ${MONO}`;
+    ctx.font = `500 18px ${MONO}`;
     ctx.fillStyle = '#8194AD';
     const shown = result.indicators.slice(0, 4).map(defangIndicator).join('  ·  ');
     const extra = result.indicators.length > 4 ? `  +${result.indicators.length - 4}` : '';
-    ctx.fillText(fitText(ctx, `${shown}${extra}`, innerW), textX, 1238);
+    ctx.fillText(fitText(ctx, `${shown}${extra}`, innerW), textX, 1170);
   }
 
-  // Footer
+  // Footer: "Checked with MHZALY" + site URL (always LTR)
   ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(pad, 1258);
-  ctx.lineTo(W - pad, 1258);
+  ctx.moveTo(pad, layout.footerDividerY);
+  ctx.lineTo(W - pad, layout.footerDividerY);
   ctx.stroke();
   ctx.direction = 'ltr';
-  ctx.font = `500 18px ${MONO}`;
-  ctx.fillStyle = '#8194AD';
-  ctx.textAlign = isRtl ? 'right' : 'left';
-  ctx.fillText('Built for Banao Express', isRtl ? rightX : leftX, 1296);
+  ctx.font = `600 23px ${SANS}`;
+  ctx.fillStyle = '#EAF1FB';
+  ctx.textAlign = 'left';
+  ctx.fillText(SHARE_CARD_FOOTER, leftX, layout.footerBaseline);
+  ctx.font = `600 21px ${MONO}`;
   ctx.fillStyle = '#00F0FF';
-  ctx.textAlign = isRtl ? 'left' : 'right';
-  ctx.fillText(ui.cardFooter, isRtl ? leftX : rightX, 1296);
+  ctx.textAlign = 'right';
+  ctx.fillText(SHARE_CARD_SITE, rightX, layout.footerBaseline);
   ctx.restore();
 }
 
@@ -454,9 +557,10 @@ export async function createShareCardBlob(
   try {
     if (document.fonts?.load) {
       await Promise.all([
-        document.fonts.load(`700 40px "Space Grotesk"`).catch(() => undefined),
-        document.fonts.load(`500 24px "JetBrains Mono"`).catch(() => undefined),
-        document.fonts.load(`600 32px "Noto Nastaliq Urdu"`).catch(() => undefined),
+        document.fonts.load(`800 96px "Space Grotesk"`).catch(() => undefined),
+        document.fonts.load(`600 44px "Space Grotesk"`).catch(() => undefined),
+        document.fonts.load(`500 20px "JetBrains Mono"`).catch(() => undefined),
+        document.fonts.load(`700 44px "Noto Nastaliq Urdu"`).catch(() => undefined),
       ]);
     }
     if (document.fonts?.ready) await document.fonts.ready;

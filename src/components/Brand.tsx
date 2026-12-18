@@ -1,18 +1,27 @@
 import { Emblem } from './Emblem';
 
-export function Brand({ compact = false }: { compact?: boolean }) {
+interface BrandProps {
+  tagline: string;
+  rtl?: boolean;
+}
+
+export function Brand({ tagline, rtl = false }: BrandProps) {
   return (
-    <div className="flex items-center gap-2.5">
-      <Emblem size={compact ? 34 : 40} />
-      <div className="leading-none">
-        <div className="font-sans text-[1.05rem] font-bold tracking-[0.18em] text-white">
+    <div className="flex items-center gap-2">
+      <Emblem size={32} className="shrink-0" />
+      <div className="min-w-0 leading-none">
+        <div className="font-sans text-[17px] font-bold leading-none tracking-[0.18em] text-white">
           MHZALY
         </div>
-        {!compact && (
-          <div className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.18em] text-muted">
-            Pakistani phishing checker
-          </div>
-        )}
+        <div
+          className={
+            rtl
+              ? 'mt-1 whitespace-nowrap font-urdu text-[10px] leading-none text-muted'
+              : 'mt-1 whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.08em] text-muted'
+          }
+        >
+          {tagline}
+        </div>
       </div>
     </div>
   );
