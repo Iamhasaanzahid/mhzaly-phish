@@ -133,6 +133,9 @@ export function detectBrandLookalike(
     for (let b = 0; b < BRANDS.length; b += 1) {
       const brand = BRANDS[b];
       if (!brand) continue;
+      // Token-only brands (no certain official domain) never flag a domain
+      // by themselves; they are used only by PK-004 in message context.
+      if (brand.officialDomains.length === 0) continue;
       const distance = levenshtein(token, brand.name);
       // Short brands (hbl, ubl, mcb, nbp, pta, fbr, zong, jazz, bisp — 4 letters
       // or fewer) require an EXACT token match only. "jazzy.com" and
@@ -577,6 +580,206 @@ export function detectSensitiveRequests(text: string): SensitiveRequest[] {
       matched: snippet,
     };
   });
+}
+
+// ---------------------------------------------------------------------------
+// PK-004: local Pakistani scam patterns (documented keyword lists)
+// ---------------------------------------------------------------------------
+
+/**
+ * Every PK-004 keyword is documented here and matched case-insensitively with
+ * token boundaries on message prose (links/domains/IPs are masked out first,
+ * so a domain alone can never trigger a keyword). Hyphen/space variants are
+ * treated as equivalent (`k-electric` = `k electric` = `kelectric`).
+ *
+ * Firing rule (enforced in analyze.ts): a matched category fires PK-004 ONLY
+ * when the message also contains a link OR a request for CNIC/OTP/PIN/card
+ * number OR a payment request.
+ */
+export const PARCEL_BRAND_TOKENS: readonly string[] = [
+  'tcs', 'leopards', 'pakistan post', 'pakpost', 'dhl',
+];
+export const PARCEL_LURE_KEYWORDS: readonly string[] = [
+  'parcel', 'courier', 'shipment', 'delivery failed', 'delivery attempt',
+  'address update', 'customs fee', 'customs duty', 'redelivery',
+  'parcel held', 'parcel pending', 'delivery pending', 'tracking number',
+];
+export const UTILITY_BRAND_TOKENS: readonly string[] = [
+  'k-electric', 'k electric', 'kelectric', 'lesco', 'sngpl',
+];
+export const UTILITY_LURE_KEYWORDS: readonly string[] = [
+  'bill overdue', 'connection cut', 'overdue bill', 'bill unpaid', 'bill due',
+  'connection disconnected', 'disconnection notice', 'electricity bill',
+  'gas bill', 'bijli bill', 'meter reading', 'outstanding bill',
+];
+/** Utility context words let a mentioned utility brand + bill/connection + trigger count. */
+export const UTILITY_CONTEXT_KEYWORDS: readonly string[] = [
+  'bill', 'connection', 'electricity', 'gas', 'meter', 'bijli', 'overdue',
+  'disconnect', 'disconnected',
+];
+export const PRIZE_LOAN_JOB_KEYWORDS: readonly string[] = [
+  'loan approved', 'ghar baithe kamayen', 'ghar baithe kamayein',
+  'ghar baithe kamao', 'job offer', 'jeeto', 'inam', 'inam jeeta',
+  'inam jeete', 'inam jeet gaya', 'inam jeet gaye', 'prize', 'cash prize',
+  'lottery', 'personal loan', 'easy loan', 'loan mil gaya', 'loan approve',
+  'job vacancy', 'part time job', 'online job', 'work from home',
+  'daily income', 'earning opportunity', 'scholarship',
+];
+export const GROUP_INVITE_KEYWORDS: readonly string[] = [
+  'join whatsapp group to earn', 'telegram task', 'join whatsapp group',
+  'join telegram group', 'whatsapp task', 'telegram par task',
+  'telegram se kamayen', 'whatsapp se kamayen', 'task se earning',
+  'telegram earning', 'whatsapp earning', 'group join karke earn',
+];
+
+/** All documented PK-004 lists in one object for audit/tests. */
+export const PK004_KEYWORDS = {
+  parcelBrands: PARCEL_BRAND_TOKENS,
+  parcelLures: PARCEL_LURE_KEYWORDS,
+  utilityBrands: UTILITY_BRAND_TOKENS,
+  utilityLures: UTILITY_LURE_KEYWORDS,
+  utilityContext: UTILITY_CONTEXT_KEYWORDS,
+  prizeLoanJob: PRIZE_LOAN_JOB_KEYWORDS,
+  groupInvite: GROUP_INVITE_KEYWORDS,
+} as const;
+
+export type LocalScamCategory = 'parcel' | 'utility' | 'prize-loan-job' | 'group-invite';
+
+export interface LocalScamKeywordHit {
+  keyword: string;
+  raw: string;
+  start: number;
+  end: number;
+}
+
+export interface LocalScamMatch {
+  category: LocalScamCategory;
+  keywords: string[];
+  brands: string[];
+}
+
+function keywordRegex(keyword: string): RegExp {
+  const body = keyword
+    .trim()
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map(escapeRegExp)
+    .join('[\\s\\-_]*');
+  return new RegExp(`(?<![a-z0-9])${body}(?![a-z0-9])`, 'giu');
+}
+
+const KEYWORD_REGEX_CACHE = new Map<string, RegExp>();
+
+function keywordHits(text: string, keywords: readonly string[]): LocalScamKeywordHit[] {
+  const found: LocalScamKeywordHit[] = [];
+  for (const keyword of keywords) {
+    let regex = KEYWORD_REGEX_CACHE.get(keyword);
+    if (!regex) {
+      regex = keywordRegex(keyword);
+      KEYWORD_REGEX_CACHE.set(keyword, regex);
+    }
+    regex.lastIndex = 0;
+    for (const match of text.matchAll(regex)) {
+      if (match.index === undefined) continue;
+      found.push({
+        keyword,
+        raw: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
+      });
+    }
+  }
+  found.sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
+  const chosen: LocalScamKeywordHit[] = [];
+  for (const hit of found) {
+    if (chosen.some((other) => hit.start < other.end && hit.end > other.start)) continue;
+    chosen.push(hit);
+  }
+  return chosen;
+}
+
+/**
+ * Detect PK-004 local scam categories in message prose. Every hit exposes the
+ * documented keyword(s) and brand token(s) that matched; callers decide the
+ * trigger (link or sensitive/payment request).
+ */
+export function detectLocalScamPatterns(prose: string): LocalScamMatch[] {
+  if (!prose.trim()) return [];
+  const matches: LocalScamMatch[] = [];
+
+  // (a) parcel/courier lure mentioning a carrier brand.
+  const parcelLures = keywordHits(prose, PARCEL_LURE_KEYWORDS);
+  const parcelBrands = keywordHits(prose, PARCEL_BRAND_TOKENS);
+  if (parcelLures.length > 0 && parcelBrands.length > 0) {
+    matches.push({
+      category: 'parcel',
+      keywords: parcelLures.map((hit) => hit.raw),
+      brands: parcelBrands.map((hit) => hit.raw),
+    });
+  }
+
+  // (b) utility bill / disconnection lure (brand + bill context, or bill overdue / connection cut).
+  const utilityLures = keywordHits(prose, UTILITY_LURE_KEYWORDS);
+  const utilityBrands = keywordHits(prose, UTILITY_BRAND_TOKENS);
+  const utilityContext = keywordHits(prose, UTILITY_CONTEXT_KEYWORDS);
+  if (utilityLures.length > 0 || (utilityBrands.length > 0 && utilityContext.length > 0)) {
+    matches.push({
+      category: 'utility',
+      keywords: (utilityLures.length > 0 ? utilityLures : utilityContext).map((hit) => hit.raw),
+      brands: utilityBrands.map((hit) => hit.raw),
+    });
+  }
+
+  // (c) prize / loan / easy-money job lures.
+  const prizeHits = keywordHits(prose, PRIZE_LOAN_JOB_KEYWORDS);
+  if (prizeHits.length > 0) {
+    matches.push({
+      category: 'prize-loan-job',
+      keywords: prizeHits.map((hit) => hit.raw),
+      brands: [],
+    });
+  }
+
+  // (d) fake WhatsApp/Telegram group or task invites.
+  const groupHits = keywordHits(prose, GROUP_INVITE_KEYWORDS);
+  if (groupHits.length > 0) {
+    matches.push({
+      category: 'group-invite',
+      keywords: groupHits.map((hit) => hit.raw),
+      brands: [],
+    });
+  }
+
+  return matches;
+}
+
+/**
+ * Documented payment-request patterns: request verbs + payment objects, wallet
+ * account/number requests, or an amount with a transfer verb. These are used
+ * only as a PK-004 trigger (the message asks the reader to pay/transfer), and
+ * never score by themselves.
+ */
+export const PAYMENT_REQUEST_PATTERNS: readonly RegExp[] = [
+  /(?<![a-z0-9])(?:send|pay|transfer|deposit|submit|provide|share)\s+(?:the\s+|your\s+|an?\s+|some\s+)?(?:payment|fees?|charges|advance|deposit|amount|money|dues|tax|customs\s+(?:fee|duty)|processing\s+fee|delivery\s+fee|bill|install?ment)(?![a-z0-9])/giu,
+  /(?<![a-z0-9])(?:payment|fees?|charges|advance|deposit|amount|money|dues|tax|customs\s+(?:fee|duty)|processing\s+fee|delivery\s+fee|bill|install?ment|qist|easypaisa|jazzcash)(?:\s+[a-z0-9]+){0,4}\s+(?:bhej[a-z]*|bhejo|jama\s+kar[a-z]*|transfer\s+kar[a-z]*|pay\s+kar[a-z]*|ada\s+kar[a-z]*|karein|kar\s+dein|dein|do)(?![a-z0-9])/giu,
+  /(?<![a-z0-9])(?:bhej[a-z]*|bhejo|jama\s+kar[a-z]*|transfer\s+kar[a-z]*|pay\s+kar[a-z]*|ada\s+kar[a-z]*|dein|do)\s+(?:yeh\s+|ye\s+|the\s+|apna\s+|aap\s+ka\s+)?(?:payment|fees?|charges|advance|deposit|amount|money|dues|tax|customs\s+(?:fee|duty)|processing\s+fee|delivery\s+fee|bill|easypaisa|jazzcash)(?![a-z0-9])/giu,
+  /(?<![a-z0-9])(?:easypaisa|jazzcash|easy\s+paisa|jazz\s+cash)\s+(?:account\s+)?(?:number|no\.?|account)(?![a-z0-9])/giu,
+  /(?<![a-z0-9])(?:easypaisa|jazzcash|easy\s+paisa|jazz\s+cash)(?:[^.!?\n]{0,24})(?:par|pe|mein|me)\s+(?:bhej[a-z]*|transfer|send|pay|deposit)/giu,
+  /(?<![a-z0-9])(?:rs\.?|pkr|rupees?)\s*\d[\d,]*[^.!?\n]{0,24}(?:bhej[a-z]*|jama|transfer|pay|ada\s+kar[a-z]*|deposit|send)(?![a-z0-9])/giu,
+  /(?<![a-z0-9])\d[\d,]*\s*(?:rs\.?|pkr|rupees?)[^.!?\n]{0,24}(?:bhej[a-z]*|jama|transfer|pay|ada\s+kar[a-z]*|deposit|send)(?![a-z0-9])/giu,
+];
+
+/** Find payment-request snippets (exact input text) for the PK-004 trigger/evidence. */
+export function detectPaymentRequests(text: string): string[] {
+  const found: string[] = [];
+  for (const regex of PAYMENT_REQUEST_PATTERNS) {
+    regex.lastIndex = 0;
+    for (const match of text.matchAll(regex)) {
+      const raw = match[0].trim();
+      if (raw) found.push(raw);
+    }
+  }
+  return Array.from(new Set(found));
 }
 
 // ---------------------------------------------------------------------------

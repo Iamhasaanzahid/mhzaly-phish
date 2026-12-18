@@ -33,6 +33,37 @@ export const BRANDS: Brand[] = [
   { name: 'nayapay', officialDomains: ['nayapay.pk'] },
   { name: 'pakpost', officialDomains: ['pakpost.gov.pk'] },
   { name: 'nbp', officialDomains: ['nbp.com.pk'] },
+  // PK-004 local scam-pattern brand tokens. An official domain is listed ONLY
+  // where we are certain which registrable domain the brand operates; those
+  // brands participate in PK-001 lookalike detection and their official domains
+  // are never flagged. Brands with `officialDomains: []` are token-only: they
+  // are matched inside message text for PK-004 together with lure language and
+  // a link/request, and NEVER flag a domain by themselves.
+  { name: 'tcs', officialDomains: ['tcsexpress.com'] },
+  { name: 'leopards', officialDomains: [] },
+  { name: 'k-electric', officialDomains: [] },
+  { name: 'lesco', officialDomains: [] },
+  { name: 'sngpl', officialDomains: [] },
+  { name: 'careem', officialDomains: ['careem.com'] },
+  { name: 'foodpanda', officialDomains: ['foodpanda.pk'] },
+  { name: 'ptcl', officialDomains: ['ptcl.com.pk'] },
+  { name: 'nayatel', officialDomains: [] },
+];
+
+/**
+ * Documented brand tokens used by PK-004 local scam patterns (all of the
+ * PK-004 brands above). Kept explicit so the keyword coverage is auditable.
+ */
+export const SCAM_BRAND_TOKENS: readonly string[] = [
+  'tcs',
+  'leopards',
+  'k-electric',
+  'lesco',
+  'sngpl',
+  'careem',
+  'foodpanda',
+  'ptcl',
+  'nayatel',
 ];
 
 export const OFFICIAL_DOMAINS: ReadonlySet<string> = new Set(

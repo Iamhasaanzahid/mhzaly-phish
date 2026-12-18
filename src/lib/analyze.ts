@@ -3,9 +3,13 @@ import { ADVICE, CATEGORY_LABELS, HEADLINES } from './copy';
 import {
   detectBrandLookalike,
   detectDomainSignals,
+  detectLocalScamPatterns,
   detectLureLanguage,
+  detectPaymentRequests,
   detectSensitiveRequests,
   SENSITIVE_OBJECT_TERMS,
+  type LocalScamCategory,
+  type LocalScamMatch,
   type SensitiveRequest,
 } from './detect';
 import {
@@ -67,7 +71,7 @@ interface DraftFinding {
 }
 
 const SCORING_ORDER: RuleId[] = [
-  'PK-001', 'PK-002', 'PK-003',
+  'PK-001', 'PK-002', 'PK-003', 'PK-004',
   'DOM-001', 'DOM-002', 'DOM-003', 'DOM-004', 'DOM-005',
   'URL-001', 'DNS-001', 'DNS-002', 'COR-001',
 ];
@@ -194,6 +198,95 @@ function pk002Draft(
   }
 
   return null;
+}
+
+const LOCAL_SCAM_LABELS: Record<LocalScamCategory, string> = {
+  parcel: 'parcel/courier',
+  utility: 'utility bill',
+  'prize-loan-job': 'prize/loan/job',
+  'group-invite': 'fake group invite',
+};
+
+const LOCAL_SCAM_REASONS: Record<LocalScamCategory, LocalizedText> = {
+  parcel: {
+    roman: 'Parcel/courier ke naam par delivery, address ya customs fee wala local scam pattern hai jo link ya payment/maloomat maang raha hai.',
+    en: 'A local parcel/courier scam pattern (delivery, address or customs fee) is asking for a link, payment or details.',
+    ur: 'پارسل/کورئیر کے نام پر ڈیلیوری، ایڈریس یا کسٹمز فیس والا مقامی سکیم پیٹرن ہے جو لنک یا ادائیگی/معلومات مانگ رہا ہے۔',
+  },
+  utility: {
+    roman: 'Bijli/gas bill ya connection cut wala local scam pattern hai jo link ya payment/maloomat maang raha hai.',
+    en: 'A local utility bill/disconnection scam pattern is asking for a link, payment or details.',
+    ur: 'بجلی/گیس بل یا کنکشن کٹ والا مقامی سکیم پیٹرن ہے جو لنک یا ادائیگی/معلومات مانگ رہا ہے۔',
+  },
+  'prize-loan-job': {
+    roman: 'Inam, loan ya job offer wala local scam pattern hai jo link ya payment/maloomat maang raha hai.',
+    en: 'A local prize, loan or job-offer scam pattern is asking for a link, payment or details.',
+    ur: 'انعام، قرض یا نوکری کی پیشکش والا مقامی سکیم پیٹرن ہے جو لنک یا ادائیگی/معلومات مانگ رہا ہے۔',
+  },
+  'group-invite': {
+    roman: 'WhatsApp group ya Telegram task wala fake earning invite hai jo link ya payment/maloomat maang raha hai.',
+    en: 'A fake WhatsApp group/Telegram task earning invite is asking for a link, payment or details.',
+    ur: 'واٹس ایپ گروپ یا ٹیلی گرام ٹاسک والا جعلی کمائی دعوت نامہ ہے جو لنک یا ادائیگی/معلومات مانگ رہا ہے۔',
+  },
+};
+
+/** Mask links, standalone domains and raw IPs so keyword matchers only inspect message prose. */
+function messageProse(text: string, extraction: ReturnType<typeof extractIndicators>): string {
+  const spans: { start: number; end: number }[] = [
+    ...extraction.urls.map((item) => ({ start: item.start, end: item.end })),
+    ...extraction.ips.map((item) => ({ start: item.start, end: item.end })),
+  ];
+  const lowerText = text.toLowerCase();
+  for (const item of extraction.standaloneDomains) {
+    const needle = item.raw.toLowerCase();
+    if (!needle) continue;
+    let from = 0;
+    for (;;) {
+      const idx = lowerText.indexOf(needle, from);
+      if (idx < 0) break;
+      spans.push({ start: idx, end: idx + needle.length });
+      from = idx + needle.length;
+    }
+  }
+  if (spans.length === 0) return text;
+  const chars = text.split('');
+  for (const span of spans) {
+    const start = Math.max(0, span.start);
+    const end = Math.min(text.length, span.end);
+    for (let i = start; i < end; i += 1) {
+      if (chars[i] !== '\n' && chars[i] !== '\r') chars[i] = ' ';
+    }
+  }
+  return chars.join('');
+}
+
+function pk004Draft(
+  matches: LocalScamMatch[],
+  primaryLink: string | null,
+  sensitiveSnippets: string[],
+  paymentSnippets: string[],
+): DraftFinding {
+  const categories = Array.from(new Set(matches.map((match) => match.category)));
+  const labels = categories.map((category) => LOCAL_SCAM_LABELS[category]);
+  const keywords = matches.flatMap((match) => match.keywords);
+  const brands = matches.flatMap((match) => match.brands);
+  const parts: string[] = [
+    `Local scam pattern (${labels.join(', ')}): keywords ${quoteList(keywords)}`,
+  ];
+  if (brands.length > 0) parts.push(`mentions ${quoteList(brands)}`);
+  if (primaryLink) parts.push(`link "${primaryLink}"`);
+  const requestSnippets = [...sensitiveSnippets, ...paymentSnippets];
+  if (requestSnippets.length > 0) parts.push(`request ${quoteList(requestSnippets)}`);
+  const primary = categories[0] ?? 'prize-loan-job';
+  return {
+    ruleId: 'PK-004',
+    title: `Local scam pattern: ${labels.join(', ')}`,
+    points: 20,
+    evidence: `${parts.join('; ')}.`,
+    origin: 'RULE MATCH',
+    category: 'scam',
+    reasons: LOCAL_SCAM_REASONS[primary],
+  };
 }
 
 interface Url001Info {
@@ -370,6 +463,33 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
           ur: `پیغام میں شارٹ لنک یا خام IP لنک ("${firstLink}") ہے جو اصل منزل چھپا سکتا ہے۔`,
         },
       });
+    }
+  }
+
+  // ---- PK-004: local scam pattern + link / sensitive or payment request ----
+  if (inputKind === 'MESSAGE' || inputKind === 'LOG') {
+    const prose = messageProse(text, extraction);
+    const scamMatches = detectLocalScamPatterns(prose);
+    const paymentRequests = detectPaymentRequests(prose);
+    const hasLinkForScam =
+      extraction.urls.length > 0 || extraction.standaloneDomains.length > 0 || extraction.ips.length > 0;
+    if (
+      scamMatches.length > 0 &&
+      (hasLinkForScam || requests.length > 0 || paymentRequests.length > 0)
+    ) {
+      const scamLink =
+        extraction.urls[0]?.raw ??
+        extraction.standaloneDomains[0]?.raw ??
+        extraction.ips[0]?.raw ??
+        null;
+      drafts.push(
+        pk004Draft(
+          scamMatches,
+          scamLink,
+          requests.map((request) => request.snippet),
+          paymentRequests,
+        ),
+      );
     }
   }
 
@@ -596,7 +716,7 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
       points: 0,
       evidence:
         matched.length === 0
-          ? 'No scoring rule matched. Rules checked: PK-001, PK-002, PK-003, DOM-001, DOM-002, DOM-003, DOM-004, DOM-005, URL-001, DNS-001, DNS-002.'
+          ? 'No scoring rule matched. Rules checked: PK-001, PK-002, PK-003, PK-004, DOM-001, DOM-002, DOM-003, DOM-004, DOM-005, URL-001, DNS-001, DNS-002.'
           : `Only ${matched.join(', ')} matched; no other scoring rule fired.`,
       origin: 'RULE MATCH',
       category: 'observation',

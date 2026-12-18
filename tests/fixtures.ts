@@ -99,9 +99,9 @@ export const FIXTURES: Fixture[] = [
     input:
       'Mubarak ho! Aap ne BISP inam jeeta hai. Link par click karein http://bit.ly/abc123 aur CNIC likhein',
     expectedVerdict: 'DANGEROUS',
-    expectedRuleIds: ['PK-002', 'PK-003', 'COR-001'],
-    expectedPoints: 55,
-    note: 'PK-002 + PK-003; bit.ly resolves in the mock baseline',
+    expectedRuleIds: ['PK-002', 'PK-003', 'PK-004', 'COR-001'],
+    expectedPoints: 75,
+    note: 'PK-002 + PK-003 + PK-004 (inam prize lure); bit.ly resolves in the mock baseline',
   },
   {
     id: 'otp-request-only',
