@@ -69,7 +69,6 @@ export const PK_TLD_FAMILY: ReadonlySet<string> = new Set([
 
 /** Common link shorteners. Matched against the registrable domain. */
 export const SHORTENER_DOMAINS: ReadonlySet<string> = new Set([
-  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'cutt.ly',
-  'rebrand.ly', 'shorturl.at', 'rb.gy', 'tiny.cc', 'lnkd.in', 's.id', 'bit.do',
-  'soo.gd', 'clck.ru', 'shorte.st', 'adf.ly', 'bl.ink', 'trib.al', 'v.gd', 'qr.ae',
+  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'cutt.ly', 'is.gd', 'rb.gy', 'shorturl.at',
 ]);
+// Note: wa.me is an official WhatsApp click-to-chat domain, NOT a shortener.

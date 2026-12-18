@@ -5,7 +5,6 @@ import {
   detectDomainSignals,
   detectLureLanguage,
   detectSensitiveRequests,
-  type SensitiveKind,
   type SensitiveRequest,
 } from './detect';
 import {
@@ -111,46 +110,22 @@ function providersUsed(records: DnsRecordResult[]): string {
   return names.size ? Array.from(names).join(' / ') : 'live DoH';
 }
 
-function normalizeKindLabel(kind: SensitiveKind): { roman: string; en: string; ur: string } {
-  switch (kind) {
-    case 'otp':
-      return { roman: 'OTP', en: 'OTP', ur: 'OTP' };
-    case 'pin':
-      return { roman: 'PIN', en: 'PIN', ur: 'PIN' };
-    case 'cnic':
-      return { roman: 'CNIC number', en: 'CNIC number', ur: 'شناختی کارڈ نمبر' };
-    case 'card':
-      return { roman: 'card number', en: 'card number', ur: 'کارڈ نمبر' };
-  }
-}
-
-function sensitiveLabels(requests: SensitiveRequest[]): { roman: string; en: string; ur: string } {
-  const kinds = Array.from(new Set(requests.map((request) => request.kind)));
-  const labels = kinds.map(normalizeKindLabel);
-  const join = (items: string[], word: string): string => {
-    if (items.length <= 1) return items[0] ?? '';
-    if (items.length === 2) return `${items[0]} ${word} ${items[1]}`;
-    return `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`;
-  };
-  return {
-    roman: join(labels.map((label) => label.roman), 'aur'),
-    en: join(labels.map((label) => label.en), 'and'),
-    ur: labels.map((label) => label.ur).join('، '),
-  };
-}
-
 function pk001Draft(
   hit: NonNullable<ReturnType<typeof detectBrandLookalike>>,
   sourceRaw: string,
 ): DraftFinding {
   const rawToken = rawTokenFor(sourceRaw, hit.token);
+  const how =
+    hit.via === 'substring'
+      ? `contains the brand "${hit.brand}" as a substring`
+      : `resembles brand "${hit.brand}" (edit distance ${hit.distance})`;
   let evidence: string;
   if (hit.where === 'path') {
-    evidence = `URL "${sourceRaw}" uses "${rawToken}" as a path token resembling brand "${hit.brand}" (edit distance ${hit.distance}); official domain: ${hit.officialDomain}.`;
+    evidence = `URL "${sourceRaw}" uses "${rawToken}" as a path token that ${how}; official domain: ${hit.officialDomain}.`;
   } else if (hit.where === 'subdomain') {
-    evidence = `Host "${sourceRaw}" uses "${rawToken}" as a subdomain token resembling brand "${hit.brand}" (edit distance ${hit.distance}); official domain: ${hit.officialDomain}.`;
+    evidence = `Host "${sourceRaw}" uses "${rawToken}" as a subdomain token that ${how}; official domain: ${hit.officialDomain}.`;
   } else {
-    evidence = `Host "${sourceRaw}" contains token "${rawToken}" resembling brand "${hit.brand}" (edit distance ${hit.distance}); official domain: ${hit.officialDomain}.`;
+    evidence = `Host "${sourceRaw}" contains token "${rawToken}" that ${how}; official domain: ${hit.officialDomain}.`;
   }
   return {
     ruleId: 'PK-001',
@@ -160,9 +135,9 @@ function pk001Draft(
     origin: 'RULE MATCH',
     category: 'brand',
     reasons: {
-      roman: `"${hit.token}" ${hit.brand} brand jaisa lagta hai (official domain: ${hit.officialDomain}). Ye unki official domain nahi hai.`,
-      en: `"${hit.token}" looks like the brand "${hit.brand}" (official domain: ${hit.officialDomain}). This is not their official domain.`,
-      ur: `"${hit.token}" برانڈ "${hit.brand}" جیسا لگتا ہے۔ آفیشل ڈومین ${hit.officialDomain} ہے، یہ وہ نہیں ہے۔`,
+      roman: `Yeh domain ${hit.brand} jaisa lagta hai lekin official nahi hai (${hit.domain})`,
+      en: `This domain looks like the brand ${hit.brand} but is not official (${hit.domain}).`,
+      ur: `یہ ڈومین ${hit.brand} جیسا لگتا ہے لیکن آفیشل نہیں ہے (${hit.domain})۔`,
     },
   };
 }
@@ -182,11 +157,6 @@ function pk002Draft(
     if (hasLink && primaryLink) parts.push(`link: "${primaryLink}"`);
     if (reqSnippets.length) parts.push(`sensitive request: ${quoteList(reqSnippets)}`);
     const evidence = `${parts.join('; ')}.`;
-    const shortLures = lureRaws.slice(0, 2).map((raw) => `"${raw}"`).join(', ');
-    const labels = sensitiveLabels(requests);
-    const romanReq = requests.length ? ` aur ${labels.roman} maanga gaya hai` : '';
-    const enReq = requests.length ? ` together with a request for your ${labels.en}` : '';
-    const urReq = requests.length ? ` اور ${labels.ur} مانگا گیا ہے` : '';
     return {
       ruleId: 'PK-002',
       title: 'Lure or urgency language with a link or sensitive-data request',
@@ -195,16 +165,15 @@ function pk002Draft(
       origin: 'RULE MATCH',
       category: 'lure',
       reasons: {
-        roman: `Message mein lalach ya dhamki ke alfaaz (${shortLures}) hain${romanReq}${hasLink ? ' aur ek link bhi diya gaya hai' : ''}.`,
-        en: `The message uses lure or urgency language (${shortLures})${enReq}${hasLink ? ' and includes a link' : ''}.`,
-        ur: `پیغام میں لالچ یا فوری الفاظ (${shortLures}) ہیں${urReq}${hasLink ? ' اور ایک لنک بھی دیا گیا ہے' : ''}۔`,
+        roman: 'Message mein jaldi karwane wali ya CNIC/OTP maangne wali zubaan hai',
+        en: 'The message uses urgent language or asks for CNIC/OTP.',
+        ur: 'پیغام میں جلدی کرانے والی یا شناختی کارڈ/OTP مانگنے والی زبان ہے۔',
       },
     };
   }
 
   if (requests.length > 0 && hasOtpPin && lures.length === 0) {
     const snippets = requests.map((request) => request.snippet);
-    const labels = sensitiveLabels(requests.filter((r) => r.kind === 'otp' || r.kind === 'pin'));
     return {
       ruleId: 'PK-002',
       title: 'Request for OTP or PIN without lure language',
@@ -213,9 +182,9 @@ function pk002Draft(
       origin: 'RULE MATCH',
       category: 'lure',
       reasons: {
-        roman: `Message aap ka ${labels.roman} maang raha hai — bank ya company kabhi OTP/PIN nahi maangti.`,
-        en: `The message asks for your ${labels.en} — banks and companies never ask for an OTP or PIN.`,
-        ur: `پیغام آپ کا ${labels.ur} مانگ رہا ہے — بینک یا کمپنی کبھی OTP/PIN نہیں مانگتی۔`,
+        roman: 'Message mein jaldi karwane wali ya CNIC/OTP maangne wali zubaan hai',
+        en: 'The message uses urgent language or asks for CNIC/OTP.',
+        ur: 'پیغام میں جلدی کرانے والی یا شناختی کارڈ/OTP مانگنے والی زبان ہے۔',
       },
     };
   }
@@ -225,7 +194,7 @@ function pk002Draft(
 
 interface Url001Info {
   raw: string;
-  kind: 'credentials' | 'raw-ip' | 'both';
+  kind: 'credentials' | 'raw-ip';
   host: string;
 }
 
@@ -240,19 +209,12 @@ function url001Draft(items: Url001Info[]): DraftFinding[] {
         en: 'The URL contains embedded username/password credentials — never trust such a link.',
         ur: 'URL میں یوزر نیم/پاس ورڈ موجود ہے — ایسا لنک کبھی قابلِ اعتماد نہیں ہوتا۔',
       };
-    } else if (item.kind === 'raw-ip') {
+    } else {
       evidence = `URL "${item.raw}" uses raw IP host "${item.host}" instead of a domain name.`;
       reason = {
         roman: `Link seedha raw IP address "${item.host}" par jata hai, kisi trusted domain par nahi.`,
         en: `The link points straight to a raw IP address "${item.host}" instead of a trusted domain.`,
         ur: `لنک کسی قابلِ اعتماد ڈومین کے بجائے براہِ راست خام IP ایڈریس "${item.host}" پر جاتا ہے۔`,
-      };
-    } else {
-      evidence = `URL "${item.raw}" contains embedded credentials and uses raw IP host "${item.host}".`;
-      reason = {
-        roman: `URL mein username/password hai aur link seedha raw IP "${item.host}" par jata hai.`,
-        en: `The URL contains embedded credentials and points straight to raw IP "${item.host}".`,
-        ur: `URL میں یوزر نیم/پاس ورڈ ہے اور لنک براہِ راست خام IP "${item.host}" پر جاتا ہے۔`,
       };
     }
     return {
@@ -307,9 +269,9 @@ function domainReasons(signal: ReturnType<typeof detectDomainSignals>[number]): 
   switch (signal.ruleId) {
     case 'DOM-001':
       return {
-        roman: `Domain "${signal.host}" mein punycode label (${signal.label}) hai jo asli site ko chhupa sakta hai.`,
-        en: `The domain "${signal.host}" contains a punycode label (${signal.label}), which can disguise the real site.`,
-        ur: `ڈومین "${signal.host}" میں punycode لیبل (${signal.label}) ہے جو اصل سائٹ کو چھپا سکتا ہے۔`,
+        roman: 'Domain mein chhupay hue nakli huroof hain (punycode)',
+        en: 'The domain contains hidden look-alike characters (punycode).',
+        ur: 'ڈومین میں چھپے ہوئے نقلی حروف ہیں (punycode)۔',
       };
     case 'DOM-002':
       return {
@@ -394,7 +356,7 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
       drafts.push({
         ruleId: 'PK-003',
         title: 'Link shortener or raw-IP link inside a lure message',
-        points: 10,
+        points: 15,
         evidence: `PK-002 matched and the message contains ${parts.join('; ')}.`,
         origin: 'RULE MATCH',
         category: 'shortener',
@@ -428,11 +390,9 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
     const hasCreds = Boolean(item.url.username || item.url.password);
     const isRawIp = item.isIpHost;
     if (!hasCreds && !isRawIp) continue;
-    url001Items.push({
-      raw: item.raw,
-      host: stripIpBrackets(item.url.hostname),
-      kind: hasCreds && isRawIp ? 'both' : hasCreds ? 'credentials' : 'raw-ip',
-    });
+    const host = stripIpBrackets(item.url.hostname);
+    if (hasCreds) url001Items.push({ raw: item.raw, host, kind: 'credentials' });
+    if (isRawIp) url001Items.push({ raw: item.raw, host, kind: 'raw-ip' });
   }
   for (const ip of extraction.ips) {
     url001Items.push({ raw: ip.raw, host: stripIpBrackets(ip.raw), kind: 'raw-ip' });
@@ -486,9 +446,9 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
         origin: 'LIVE SIGNAL',
         category: 'dns',
         reasons: {
-          roman: `Domain "${dns.domain}" resolve nahi hota (NXDOMAIN) — is waqt is par koi active site nahi hai.`,
-          en: `The domain "${dns.domain}" does not resolve (NXDOMAIN) — there is no active site at this address right now.`,
-          ur: `ڈومین "${dns.domain}" حل نہیں ہوتا (NXDOMAIN) — اس وقت اس پر کوئی فعال سائٹ موجود نہیں۔`,
+          roman: 'Yeh domain internet par maujood nahi',
+          en: 'This domain does not exist on the internet.',
+          ur: 'یہ ڈومین انٹرنیٹ پر موجود نہیں۔',
         },
       });
     }
@@ -499,11 +459,13 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
       dns.mx.answers.length === 0 &&
       !hasSpfRecord(dns.txt) &&
       !hasDmarcRecord(dns.dmarc);
-    if (lookalike && mxTxtDmarcDefinitive && noMailAuth) {
+    // DNS-002 is about a resolving lookalike that has no mail authentication.
+    // An NXDOMAIN domain is already reported by DNS-001, not counted twice.
+    if (lookalike && hasARecord(dns.a) && mxTxtDmarcDefinitive && noMailAuth) {
       drafts.push({
         ruleId: 'DNS-002',
         title: 'Lookalike domain has no MX, SPF or DMARC records',
-        points: 5,
+        points: 10,
         evidence: `Lookalike domain "${dns.domain}" has no MX, SPF or DMARC records: MX records 0, SPF (TXT v=spf1) none, DMARC (_dmarc TXT v=DMARC1) none (live DoH: ${providersUsed([dns.mx, dns.txt, dns.dmarc])}).`,
         origin: 'LIVE SIGNAL',
         category: 'dns',
@@ -555,9 +517,9 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
         origin: 'RULE MATCH',
         category: 'observation',
         reasons: {
-          roman: `"${dns.domain}" ke liye live DNS check unavailable tha — is se koi natija nahi nikala gaya.`,
-          en: `The live DNS check for "${dns.domain}" was unavailable — no conclusion was drawn from it.`,
-          ur: `"${dns.domain}" کے لیے لائیو DNS چیک دستیاب نہیں تھا — اس سے کوئی نتیجہ نہیں نکالا گیا۔`,
+          roman: 'DNS check abhi available nahi, baaqi rules chal gaye',
+          en: 'DNS check is not available right now; the other rules still ran.',
+          ur: 'DNS چیک ابھی دستیاب نہیں، باقی اصول چل گئے۔',
         },
       });
     }
@@ -608,7 +570,7 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
     drafts.push({
       ruleId: 'COR-001',
       title: 'Multiple independent rule categories fired',
-      points: 15,
+      points: 10,
       evidence: `${scoringCategories.length} rule categories fired: ${evidenceParts.join('; ')}.`,
       origin: 'RULE MATCH',
       category: 'correlation',
@@ -692,7 +654,26 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
   const scoringFindings = findings.filter((finding) => finding.points > 0);
   const rawScore = scoringFindings.reduce((sum, finding) => sum + finding.points, 0);
   const score = clampScore(rawScore);
-  const verdict = scoreToVerdict(score);
+  // DANGEROUS requires a strong finding as well as score >= 50. Otherwise the
+  // verdict is capped at SUSPICIOUS (DNS-001 or raw-IP alone can never make it
+  // DANGEROUS by itself).
+  const hasStrongFinding =
+    findings.some((finding) => finding.ruleId === 'PK-001') ||
+    findings.some((finding) => finding.ruleId === 'PK-002') ||
+    findings.some(
+      (finding) => finding.ruleId === 'URL-001' && /embedded credentials/i.test(finding.evidence),
+    ) ||
+    extraction.domains.some(
+      (domain) =>
+        brandLookalikes.has(domain) &&
+        findings.some(
+          (finding) =>
+            finding.ruleId === 'DOM-001' && finding.evidence.includes(`"${domain}"`),
+        ),
+    );
+  const thresholdVerdict = scoreToVerdict(score);
+  const verdict: Verdict =
+    thresholdVerdict === 'DANGEROUS' && !hasStrongFinding ? 'SUSPICIOUS' : thresholdVerdict;
 
   // Pick 2-3 reasons, each traced to a finding id. Scoring rules first (one per
   // rule id), then zero-point observations only when needed.

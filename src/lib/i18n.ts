@@ -76,7 +76,14 @@ export interface UiStrings {
   checkButton: string;
   checkingButton: string;
   emptyError: string;
+  tooLongError: string;
   genericError: string;
+  clearInput: string;
+  safeGuarantee: string;
+  showDemo: string;
+  copyReport: string;
+  dnsSkippedNote: string;
+  scoreLabel: string;
   samplesLabel: string;
   sampleBadge: string;
   privacyNote: string;
@@ -211,7 +218,7 @@ const RULES: Record<Language, RuleRef[]> = {
 export const UI: Record<Language, UiStrings> = {
   roman: {
     langToggleLabel: 'Zaban badlein',
-    brandTagline: 'Pakistani phishing checker',
+    brandTagline: 'Phishing checker for Pakistan',
     navCheck: 'Check',
     navHistory: 'History',
     navAbout: 'About',
@@ -229,14 +236,20 @@ export const UI: Record<Language, UiStrings> = {
     maxBadge: '8 KB max',
     checkingBadge: 'Checking',
     textareaLabel: 'Paste a suspicious SMS, WhatsApp message, link, domain or log',
-    placeholder:
-      'Yahan paste karein…\n\nExample: Aap ka account band hone wala hai, turant verify karein: http://…',
+    placeholder: 'Yahan shak wala SMS, WhatsApp message, link ya domain paste karein',
     bytesLabel: 'bytes',
     overLimitNote: '8 KB par truncate hoga',
     plainTextNote: 'Plain text only · no links are opened',
     checkButton: 'Check karein',
-    checkingButton: 'Check ho raha hai…',
-    emptyError: 'Pehle kuch paste karein — SMS, link, domain ya log.',
+    checkingButton: 'Check ho raha hai...',
+    emptyError: 'Pehle kuch paste karein',
+    tooLongError: 'Text 8000 huroof se zyada hai, chhota karein',
+    clearInput: 'Text saaf karein',
+    safeGuarantee: 'Yeh guarantee nahi hai. Phir bhi OTP, PIN ya CNIC kisi ko na dein.',
+    showDemo: 'Show me a trap',
+    copyReport: 'Copy Markdown report',
+    dnsSkippedNote: 'Live DNS sirf pehle 3 domains ka hua; baqi skip kar diye gaye.',
+    scoreLabel: 'Score',
     genericError:
       'Analysis mukammal nahi ho saka. Aap ka text kisi server par save nahi hua. Dobara koshish karein.',
     samplesLabel: 'Try a sample input',
@@ -343,7 +356,7 @@ export const UI: Record<Language, UiStrings> = {
     rules: RULES.roman,
     aboutBuilt: 'Built for Banao Express',
     footerNote:
-      'MHZALY is a heuristic checker, not a guarantee. False positives and false negatives are possible.',
+      'Heuristic checker, not a guarantee. False positives and false negatives are possible.',
     madeIn: 'MHZALY · Made in Pakistan',
     builtFor: 'Built for Banao Express',
     verdictAria: (verdict, score) => `Verdict: ${verdict}. Risk score ${score} out of 100.`,
@@ -357,7 +370,7 @@ export const UI: Record<Language, UiStrings> = {
   },
   english: {
     langToggleLabel: 'Change language',
-    brandTagline: 'Pakistani phishing checker',
+    brandTagline: 'Phishing checker for Pakistan',
     navCheck: 'Check',
     navHistory: 'History',
     navAbout: 'About',
@@ -375,14 +388,20 @@ export const UI: Record<Language, UiStrings> = {
     maxBadge: '8 KB max',
     checkingBadge: 'Checking',
     textareaLabel: 'Paste a suspicious SMS, WhatsApp message, link, domain or log',
-    placeholder:
-      'Paste here…\n\nExample: Your account is about to be blocked, verify now: http://…',
+    placeholder: 'Paste a suspicious SMS, WhatsApp message, link or domain here',
     bytesLabel: 'bytes',
     overLimitNote: 'will be truncated at 8 KB',
     plainTextNote: 'Plain text only · no links are opened',
-    checkButton: 'Check now',
-    checkingButton: 'Checking…',
-    emptyError: 'Paste something first — an SMS, link, domain or log.',
+    checkButton: 'Check karein',
+    checkingButton: 'Check ho raha hai...',
+    emptyError: 'Paste something first',
+    tooLongError: 'Text is longer than 8000 characters, please shorten it',
+    clearInput: 'Clear text',
+    safeGuarantee: 'This is not a guarantee. Still, never give your OTP, PIN or CNIC to anyone.',
+    showDemo: 'Show me a trap',
+    copyReport: 'Copy Markdown report',
+    dnsSkippedNote: 'Live DNS ran for the first 3 domains only; the rest were skipped.',
+    scoreLabel: 'Score',
     genericError:
       'The analysis could not finish. Your text was not saved anywhere. Please try again.',
     samplesLabel: 'Try a sample input',
@@ -489,7 +508,7 @@ export const UI: Record<Language, UiStrings> = {
     rules: RULES.english,
     aboutBuilt: 'Built for Banao Express',
     footerNote:
-      'MHZALY is a heuristic checker, not a guarantee. False positives and false negatives are possible.',
+      'Heuristic checker, not a guarantee. False positives and false negatives are possible.',
     madeIn: 'MHZALY · Made in Pakistan',
     builtFor: 'Built for Banao Express',
     verdictAria: (verdict, score) => `Verdict: ${verdict}. Risk score ${score} out of 100.`,
@@ -503,7 +522,7 @@ export const UI: Record<Language, UiStrings> = {
   },
   urdu: {
     langToggleLabel: 'زبان تبدیل کریں',
-    brandTagline: 'پاکستانی فشنگ چیکر',
+    brandTagline: 'پاکستان کے لیے فشنگ چیکر',
     navCheck: 'چیک کریں',
     navHistory: 'ہسٹری',
     navAbout: 'تعارف',
@@ -521,14 +540,20 @@ export const UI: Record<Language, UiStrings> = {
     maxBadge: '8 KB زیادہ سے زیادہ',
     checkingBadge: 'چیک ہو رہا ہے',
     textareaLabel: 'مشکوک SMS، واٹس ایپ پیغام، لنک، ڈومین یا لاگ پیسٹ کریں',
-    placeholder:
-      'یہاں پیسٹ کریں…\n\nمثال: آپ کا اکاؤنٹ بند ہونے والا ہے، فوری تصدیق کریں: http://…',
+    placeholder: 'یہاں مشکوک SMS، واٹس ایپ پیغام، لنک یا ڈومین پیسٹ کریں',
     bytesLabel: 'بائٹس',
     overLimitNote: '8 KB پر کاٹ دیا جائے گا',
     plainTextNote: 'صرف سادہ متن · کوئی لنک نہیں کھلتا',
     checkButton: 'چیک کریں',
-    checkingButton: 'چیک ہو رہا ہے…',
-    emptyError: 'پہلے کچھ پیسٹ کریں — SMS، لنک، ڈومین یا لاگ۔',
+    checkingButton: 'چیک ہو رہا ہے...',
+    emptyError: 'پہلے کچھ پیسٹ کریں',
+    tooLongError: 'متن 8000 حروف سے زیادہ ہے، اسے چھوٹا کریں',
+    clearInput: 'متن صاف کریں',
+    safeGuarantee: 'یہ ضمانت نہیں ہے۔ پھر بھی OTP، PIN یا شناختی کارڈ کسی کو نہ دیں۔',
+    showDemo: 'Show me a trap',
+    copyReport: 'Markdown رپورٹ کاپی کریں',
+    dnsSkippedNote: 'لائیو DNS صرف پہلے 3 ڈومینز کے لیے چلا؛ باقی چھوڑ دیے گئے۔',
+    scoreLabel: 'اسکور',
     genericError: 'تجزیہ مکمل نہیں ہو سکا۔ آپ کا متن کہیں محفوظ نہیں ہوا۔ دوبارہ کوشش کریں۔',
     samplesLabel: 'نمونہ آزمائیں',
     sampleBadge: 'نمونہ',
@@ -632,7 +657,7 @@ export const UI: Record<Language, UiStrings> = {
     aboutRulesTitle: 'اصول اور پوائنٹس',
     rules: RULES.urdu,
     aboutBuilt: 'Built for Banao Express',
-    footerNote: 'MHZALY ایک اندازے پر مبنی چیکر ہے، ضمانت نہیں۔ غلط مثبت اور غلط منفی ممکن ہیں۔',
+    footerNote: 'Heuristic checker, not a guarantee — یہ اندازے پر مبنی چیکر ہے، ضمانت نہیں۔ غلط مثبت اور منفی ممکن ہیں۔',
     madeIn: 'MHZALY · پاکستان میں بنایا گیا',
     builtFor: 'Built for Banao Express',
     verdictAria: (verdict, score) => `فیصلہ: ${verdict}۔ خطرے کا اسکور ${score} از 100۔`,

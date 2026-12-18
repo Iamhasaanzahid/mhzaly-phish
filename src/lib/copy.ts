@@ -42,40 +42,46 @@ export const CATEGORY_LABELS: Record<
 
 export const HEADLINES: Record<Verdict, LocalizedText> = {
   SAFE: {
-    roman: 'Safe lag raha hai',
-    en: 'Looks safe',
-    ur: 'محفوظ لگ رہا ہے',
+    roman: 'Koi bara shak wala nishan nahi mila',
+    en: 'No major red flags found',
+    ur: 'کوئی بڑا مشکوک نشان نہیں ملا',
   },
   SUSPICIOUS: {
-    roman: 'Shak hai — ehtiyat karein',
-    en: 'Suspicious — be careful',
-    ur: 'مشکوک — احتیاط کریں',
+    roman: 'Shak wali cheez hai, ehtiyat karein',
+    en: 'Suspicious, be careful',
+    ur: 'مشکوک ہے، احتیاط کریں',
   },
   DANGEROUS: {
-    roman: 'Khatarnaak trap lagta hai',
-    en: 'Dangerous trap likely',
-    ur: 'خطرناک جال لگتا ہے',
+    roman: 'Khatarnak hai, click na karein',
+    en: 'Dangerous, do not click',
+    ur: 'خطرناک ہے، کلک نہ کریں',
   },
+};
+
+/** Always shown under a SAFE verdict. Never a guarantee. */
+export const SAFE_GUARANTEE: LocalizedText = {
+  roman: 'Yeh guarantee nahi hai. Phir bhi OTP, PIN ya CNIC kisi ko na dein.',
+  en: 'This is not a guarantee. Still, never give your OTP, PIN or CNIC to anyone.',
+  ur: 'یہ ضمانت نہیں ہے۔ پھر بھی OTP، PIN یا شناختی کارڈ کسی کو نہ دیں۔',
 };
 
 export const ADVICE: Record<Verdict, LocalizedText> = {
   SAFE: {
-    roman:
-      'Is check mein trap nahi mila, phir bhi anjaan link par click na karein. OTP, PIN ya CNIC kabhi share na karein. Kisi bhi contact ko apne bank ya telecom company ki official website par verify karein aur fraud ki shikayat bank ya telco ko karein.',
-    en: "This check found no trap, but still do not click unknown links. Never share your OTP, PIN or CNIC. Verify any contact on your bank or telecom company's official website, and report fraud to your bank or telco.",
-    ur: 'اس چیک میں کوئی جال نہیں ملا، پھر بھی انجان لنک پر کلک نہ کریں۔ OTP، PIN یا شناختی کارڈ کبھی شیئر نہ کریں۔ کسی بھی رابطے کی اپنے بینک یا ٹیلی کام کمپنی کی آفیشل ویب سائٹ پر تصدیق کریں اور فراڈ کی شکایت بینک یا ٹیلی کام کمپنی کو کریں۔',
+    roman: 'Yeh guarantee nahi hai. Phir bhi OTP, PIN ya CNIC kisi ko na dein.',
+    en: 'This is not a guarantee. Still, never give your OTP, PIN, CNIC or card number to anyone.',
+    ur: 'یہ ضمانت نہیں ہے۔ پھر بھی OTP، PIN، شناختی کارڈ یا کارڈ نمبر کسی کو نہ دیں۔',
   },
   SUSPICIOUS: {
     roman:
-      'Is link par click na karein aur koi paise na bhejein. OTP, PIN ya CNIC kabhi share na karein. Apne bank ya telecom company ko report karein aur unke official website par diye gaye contact se baat karein.',
-    en: 'Do not click this link or send money. Never share your OTP, PIN or CNIC. Report it to your bank or telecom company, and verify contact details on their official website.',
-    ur: 'اس لنک پر کلک نہ کریں اور نہ ہی پیسے بھیجیں۔ OTP، PIN یا شناختی کارڈ کبھی شیئر نہ کریں۔ اپنے بینک یا ٹیلی کام کمپنی کو رپورٹ کریں اور ان کی آفیشل ویب سائٹ پر دیے گئے رابطے سے بات کریں۔',
+      '1) Link par click na karein. 2) OTP, PIN, CNIC ya card number kisi ko na dein. 3) Apne bank ya telco ki official app ya website se khud check karein. 4) Report karein: bank ya telco ko, aur FIA NR3C ko — contact sirf official website par khud verify karein.',
+    en: '1) Do not click the link. 2) Never give your OTP, PIN, CNIC or card number to anyone. 3) Check it yourself on your bank or telecom company’s official app or website. 4) Report it to your bank or telecom company and to FIA NR3C — verify the contact on the official website yourself.',
+    ur: '1) لنک پر کلک نہ کریں۔ 2) OTP، PIN، شناختی کارڈ یا کارڈ نمبر کسی کو نہ دیں۔ 3) اپنے بینک یا ٹیلی کام کمپنی کی آفیشل ایپ یا ویب سائٹ سے خود چیک کریں۔ 4) رپورٹ کریں: بینک یا ٹیلی کام کمپنی کو، اور FIA NR3C کو — رابطہ صرف آفیشل ویب سائٹ سے خود تصدیق کریں۔',
   },
   DANGEROUS: {
     roman:
-      'Link par click na karein. OTP, PIN ya CNIC kabhi share na karein. Apne bank ya telecom company ko report karein aur unke official website par diye gaye contact se baat karein.',
-    en: 'Do not click the link. Never share your OTP, PIN or CNIC. Report it to your bank or telecom company, and verify contact details on their official website.',
-    ur: 'لنک پر کلک نہ کریں۔ OTP، PIN یا شناختی کارڈ کبھی شیئر نہ کریں۔ اپنے بینک یا ٹیلی کام کمپنی کو رپورٹ کریں اور ان کی آفیشل ویب سائٹ پر دیے گئے رابطے سے بات کریں۔',
+      '1) Link par click na karein. 2) OTP, PIN, CNIC ya card number kisi ko na dein. 3) Apne bank ya telco ki official app ya website se khud check karein. 4) Report karein: bank ya telco ko, aur FIA NR3C ko — contact sirf official website par khud verify karein.',
+    en: '1) Do not click the link. 2) Never give your OTP, PIN, CNIC or card number to anyone. 3) Check it yourself on your bank or telecom company’s official app or website. 4) Report it to your bank or telecom company and to FIA NR3C — verify the contact on the official website yourself.',
+    ur: '1) لنک پر کلک نہ کریں۔ 2) OTP، PIN، شناختی کارڈ یا کارڈ نمبر کسی کو نہ دیں۔ 3) اپنے بینک یا ٹیلی کام کمپنی کی آفیشل ایپ یا ویب سائٹ سے خود چیک کریں۔ 4) رپورٹ کریں: بینک یا ٹیلی کام کمپنی کو، اور FIA NR3C کو — رابطہ صرف آفیشل ویب سائٹ سے خود تصدیق کریں۔',
   },
 };
 

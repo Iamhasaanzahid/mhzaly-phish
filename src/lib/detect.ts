@@ -54,6 +54,8 @@ export interface BrandHit {
   token: string;
   where: BrandWhere;
   distance: number;
+  /** How the token matched: exact token, edit distance, or brand as substring. */
+  via: 'exact' | 'edit' | 'substring';
   /** Exact source text quoted in evidence: domain token or full URL when in path. */
   sourceRaw: string;
 }
@@ -63,10 +65,11 @@ interface TokenCandidate {
   where: BrandWhere;
 }
 
+/** Domain labels and URL path segments are split on - _ . / and digits. */
 function splitTokens(label: string): string[] {
   return label
     .toLowerCase()
-    .split(/[-_]+/)
+    .split(/[-_./\d]+/)
     .map((part) => part.trim())
     .filter(Boolean);
 }
@@ -124,12 +127,19 @@ export function detectBrandLookalike(
       const brand = BRANDS[b];
       if (!brand) continue;
       const distance = levenshtein(token, brand.name);
-      // For 3-4 letter brands, distance 2 matches too many ordinary words
-      // (e.g. "bit" vs "bisp"). Keep the <=2 rule for longer brands, and
-      // allow only a single edit for very short ones.
-      const maxDistance = brand.name.length <= 4 ? 1 : 2;
-      if (distance > maxDistance) continue;
+      // Short brands (hbl, ubl, mcb, nbp, pta, fbr, zong, jazz, bisp — 4 letters
+      // or fewer) require an EXACT token match only. "jazzy.com" and
+      // "mcbride.com" are therefore never flagged.
+      // Brands of 5+ letters also allow edit distance <= 2 and substring match.
+      let via: 'exact' | 'edit' | 'substring' | null = null;
+      if (distance === 0) via = 'exact';
+      else if (brand.name.length >= 5) {
+        if (token.includes(brand.name)) via = 'substring';
+        else if (distance <= 2) via = 'edit';
+      }
+      if (!via) continue;
       const whereRank = where === 'domain' ? 0 : where === 'subdomain' ? 1 : 2;
+      const viaRank = via === 'exact' ? 0 : via === 'substring' ? 1 : 2;
       ranked.push({
         domain: host,
         brand: brand.name,
@@ -137,8 +147,9 @@ export function detectBrandLookalike(
         token,
         where,
         distance,
+        via,
         sourceRaw,
-        rank: whereRank * 100 + distance * 10 + b,
+        rank: whereRank * 100 + viaRank * 30 + distance * 5 + b,
       });
       void brandIndex;
     }
@@ -551,20 +562,25 @@ export function detectDomainSignals(domain: string): DomainSignal[] {
   if (punyLabel) {
     signals.push({
       ruleId: 'DOM-001',
-      points: 20,
+      points: 15,
       evidence: `Host "${host}" contains punycode label "${punyLabel}" (xn-- prefix).`,
       host,
       label: punyLabel,
     });
   }
 
-  // DOM-002: Shannon entropy >= 3.8 and length >= 12. One finding per host (highest entropy).
+  // DOM-002: Shannon entropy >= 3.8 and length >= 12 on a single unbroken
+  // token. Hyphen/underscore-separated words ("jazzcash-verify-now") are
+  // normal phishing wording, not random labels, so only their tokens are
+  // measured. One finding per host (highest entropy).
   let entropyCandidate: { label: string; entropy: number } | null = null;
   for (const label of labels) {
-    if (label.length < 12) continue;
-    const entropy = shannonEntropy(label);
-    if (entropy >= 3.8 && (!entropyCandidate || entropy > entropyCandidate.entropy)) {
-      entropyCandidate = { label, entropy };
+    for (const token of label.split(/[-_]+/).filter(Boolean)) {
+      if (token.length < 12) continue;
+      const entropy = shannonEntropy(token);
+      if (entropy >= 3.8 && (!entropyCandidate || entropy > entropyCandidate.entropy)) {
+        entropyCandidate = { label: token, entropy };
+      }
     }
   }
   if (entropyCandidate) {
@@ -585,7 +601,7 @@ export function detectDomainSignals(domain: string): DomainSignal[] {
   if (subs.length >= 4) {
     signals.push({
       ruleId: 'DOM-003',
-      points: 8,
+      points: 10,
       evidence: `Host "${host}" has subdomain depth ${subs.length} (threshold 4): "${subs.join('.')}".`,
       host,
       depth: subs.length,

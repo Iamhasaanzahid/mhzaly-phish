@@ -26,14 +26,14 @@ export const SAMPLE_INPUTS: SampleInput[] = [
       en: 'A lookalike domain, checked by the real rules and live DNS',
       ur: 'نقل ڈومین، اصلی اصولوں اور لائیو DNS سے جانچا جاتا ہے',
     },
-    input: 'http://jazzcash-secure-verify.xyz/login',
+    input: 'Turant verify karein: http://jazzcash-verify-now.example/login',
   },
   {
     id: 'cnic-sim-lure',
     label: {
-      roman: 'CNIC + SIM lure SMS',
-      en: 'CNIC + SIM lure SMS',
-      ur: 'CNIC + SIM کا جال',
+      roman: 'CNIC / SIM SMS',
+      en: 'CNIC / SIM SMS',
+      ur: 'CNIC / SIM پیغام',
     },
     hint: {
       roman: 'Roman Urdu urgency, CNIC and OTP request',
@@ -41,14 +41,14 @@ export const SAMPLE_INPUTS: SampleInput[] = [
       ur: 'رومن اردو میں فوری دباؤ، CNIC اور OTP کی درخواست',
     },
     input:
-      'Mubarak ho! Aap ka SIM block hone wala hai. Turant CNIC verify karein aur OTP bhejein: http://easypaisa-verify.xyz/sim-block',
+      'Mubarak ho! Aap ka SIM block hone wala hai. Turant CNIC verify karein aur OTP bhejein: http://easypaisa-verify-now.example/sim-block',
   },
   {
     id: 'safe-official',
     label: {
-      roman: 'Safe official link',
-      en: 'Safe official link',
-      ur: 'سرکاری محفوظ لنک',
+      roman: 'Safe link',
+      en: 'Safe link',
+      ur: 'محفوظ لنک',
     },
     hint: {
       roman: 'The real JazzCash official domain',

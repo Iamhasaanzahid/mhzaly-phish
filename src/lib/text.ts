@@ -3,6 +3,17 @@ import type { InputKind } from './types';
 /** Hard cap from the product spec: 8 KB of UTF-8 text. */
 export const MAX_INPUT_BYTES = 8192;
 
+/** Product copy and the UI counter use 8000 characters. */
+export const MAX_INPUT_CHARS = 8000;
+
+export function countCharacters(text: string): number {
+  return Array.from(text).length;
+}
+
+export function isOverCharLimit(text: string): boolean {
+  return countCharacters(text) > MAX_INPUT_CHARS;
+}
+
 /**
  * Zero-width, bidi-control, soft-hyphen and BOM characters. Phishers use these
  * to break keyword matching or hide the real characters. They are stripped
@@ -123,7 +134,7 @@ export function normalizeHost(host: string): string {
 
 /** Multi-level public suffixes we need for registrable-domain and depth logic. */
 export const MULTI_LEVEL_SUFFIXES: ReadonlySet<string> = new Set([
-  'com.pk', 'gov.pk', 'edu.pk', 'org.pk', 'net.pk',
+  'com.pk', 'gov.pk', 'edu.pk', 'org.pk', 'net.pk', 'gob.pk', 'fam.pk', 'web.pk', 'biz.pk',
   'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'com.au', 'net.au', 'org.au', 'co.in', 'com.br',
   'co.jp', 'com.sg', 'com.my', 'com.bd', 'co.id', 'com.tr', 'com.cn', 'com.mx', 'co.za',
   'com.ng', 'co.ke', 'com.eg', 'com.sa', 'com.ae', 'com.qa', 'com.kw', 'com.om', 'com.bh',
