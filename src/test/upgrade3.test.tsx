@@ -43,7 +43,7 @@ describe('Upgrade 3: Report banayein complaint text', () => {
     // Rule evidence: one single-line entry per finding.
     const evidenceLines = report
       .split('\n')
-      .filter((line) => /^- [A-Z]{3}-\d{3} \(\+\d+\): /.test(line));
+      .filter((line) => /^- [A-Z]{2,3}-\d{3} \(\+\d+\): /.test(line));
     expect(evidenceLines).toHaveLength(result.findings.length);
     expect(evidenceLines.some((line) => line.includes('PK-001') && line.includes('[.]'))).toBe(true);
   });
