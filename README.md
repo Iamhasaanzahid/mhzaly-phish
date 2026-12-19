@@ -13,6 +13,24 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
 - **Follow-up Q&A** — ask short questions about the same check (`POST /api/ask`); answers are labelled `AI-GENERATED` and never change the verdict or score.
 - **Desktop + mobile app shell** — 360 px-tested mobile layout plus a wider desktop layout with a two-column checker/result grid, responsive history grid and per-entry history removal.
 
+## Feature status (accuracy pass)
+
+| Feature | Status | Evidence / note |
+| --- | --- | --- |
+| Share target | NOT BUILT | `public/manifest.webmanifest` has no `share_target`; sharing is output-only (share card + Web Share) and input is paste/clipboard. |
+| Short link expansion (URL-003) | NOT BUILT | No `URL-003` rule or redirect-expansion lookup; `PK-003` only detects shortened links in a lure message. |
+| URLhaus (INT-001) | NOT BUILT | No URLhaus lookup or integration in `src/` or `functions/`. |
+| Google Safe Browsing (INT-002) | NOT BUILT | No Safe Browsing lookup or integration in `src/` or `functions/`. |
+| QR scan | NOT BUILT | No camera QR scanner or image decoder; `Permissions-Policy` disables camera. |
+| Urdu-script detection | ACTIVE | `src/lib/text.ts` (`normalizeUrduForMatchWithMap`) + Urdu-script lure/request terms in `PK-002`; covered by `upgrade1.test.ts` and `edge.test.ts`. |
+| PK-004 | ACTIVE | Local Pakistani scam patterns in `src/lib/detect.ts` / `src/lib/analyze.ts`; covered by `upgrade2.test.ts` and fixture `trap-bisp-shortener`. |
+| PK-005 | ACTIVE | Prize/money claim without a link in `src/lib/detect.ts` / `src/lib/analyze.ts`; covered by `upgrade6.test.ts` and prize fixtures. |
+| PWA | ACTIVE | `public/manifest.webmanifest`, generated `dist/sw.js`, offline shell; `scripts/check-pwa.mjs` 8/8 and `upgrade4.test.tsx`. |
+| AI explain | ACTIVE | `POST /api/explain`, opt-in consent, `AI-GENERATED` label; deployed and live-verified through the `ollama-cloud` gateway. |
+| AI ask | ACTIVE | `POST /api/ask`, structured findings + typed question only; deployed and live-verified through the `ollama-cloud` gateway. |
+
+No listed feature is `NOT CONFIGURED`. Every active feature is deployed on https://mhzaly-phish.pages.dev.
+
 ## What it does
 
 1. You paste text (up to 8 KB) into the browser.
