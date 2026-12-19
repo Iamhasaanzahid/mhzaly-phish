@@ -226,3 +226,8 @@ Dated entry after every working step. Times are the system clock on the build ma
 ## 2026-12-18 23:43 EST — final checks step 3: submission note for separate AI Worker
 - Added one honest bullet under the AI section of `docs/SUBMISSION.md`: AI explanations are served by the separate Cloudflare Worker `ollama-cloud` which calls Cloudflare Workers AI, and all app code in this repo was built during the buildathon window.
 - Worker creation date checked with `npx wrangler deployments list --name ollama-cloud` (read-only; 10 deployments returned): earliest recorded deployment `2026-12-14T21:14:53.065Z` (version `c932f947-6e03-49fd-921a-263647f506cc` created `2026-12-14T21:14:51.372Z`); recorded as `2026-12-14T21:14:53Z` in the doc. No credentials or author email added to the repo.
+
+## 2026-12-18 23:44 EST — final checks step 4: Lighthouse mobile run on live site
+- Ran Lighthouse 13.9.1 (temporary `.tmp-lh` dev-only npm install, removed afterwards; not added to app dependencies) in default mobile mode with headless Chromium (`CHROME_PATH=/usr/bin/brave-browser`) against `https://mhzaly-phish.pages.dev` (fetched 2026-12-19T04:44:13Z = 2026-12-18 23:44 EST; emulated mobile 412×823, DPR 1.75).
+- Real scores: **Performance 72, Accessibility 100, Best Practices 100, SEO 91**. Metrics: FCP 1.1 s, LCP 1.1 s, TBT 1,430 ms, CLS 0, Speed Index 4.1 s, Time to Interactive 2.9 s.
+- Added real numbers with date to README final verification/limitations and `docs/SUBMISSION.md` test numbers/limitations (replaced the old “Lighthouse not run” notes).
