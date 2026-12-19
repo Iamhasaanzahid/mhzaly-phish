@@ -695,7 +695,7 @@ export async function analyzeInput(raw: string, options: AnalyzeOptions = {}): P
       ruleId: 'DOM-005',
       title: 'Newly registered domain (under 30 days)',
       points: 20,
-      evidence: `${datePart} at check time (threshold: under 30 days; source: rdap.org via /api/rdap).`,
+      evidence: `${datePart} at check time (threshold: under 30 days; source: registry RDAP found through the IANA bootstrap, via /api/rdap).`,
       origin: 'LIVE SIGNAL',
       category: 'domain',
       reasons: {

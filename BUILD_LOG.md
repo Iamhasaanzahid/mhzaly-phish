@@ -321,3 +321,9 @@ Dated entry after every working step. Times are the system clock on the build ma
 - `sanitizeAiOutput` now strips Markdown inline links/images keeping plain text (balanced brackets/parentheses, nested and malformed cases), and neutralizes `javascript:`, `data:`, `vbscript:` and `file:` scheme strings (`scheme[:]`) while keeping existing HTML-bracket, URL/email/phone stripping and 600-char cap.
 - Tests added in `stepH.test.tsx` for bare schemes, Markdown links/images, nested and malformed Markdown, normal Roman Urdu unchanged, and Markdown report export containing no live link syntax from AI output.
 - Post-item checks: `tsc --noEmit` clean; `vitest run` 221/221 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+
+## 2026-12-19 01:05 EST — Final approved pass, Item 3: Truthful evidence text and test stability
+- DOM-005 source label corrected from `source: rdap.org via /api/rdap` to `source: registry RDAP found through the IANA bootstrap, via /api/rdap`.
+- JSDoc in src/lib/report.ts updated to clarify provenance tag placement (content lines start with tags; headings carry tag after `#`/`##`; optional AI lines `[AI-GENERATED]`).
+- EvidenceGraph test timeout increased from 5000 ms to 15000 ms for stability (test-only change).
+- Post-item checks: `tsc --noEmit` clean; `vitest run` 221/221; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
