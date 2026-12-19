@@ -7,7 +7,7 @@
 - **Pages project:** `mhzaly-phish`
 - **Built for Banao Express**
 
-All facts below come from the current repository, a fresh local test/build run, and `git log` output generated from this repo. Production AI facts were traced from the Pages Functions in `functions/api/` and the source of the deployed private Cloudflare Worker `ollama-cloud.mhzaly.workers.dev` (`/home/mhzaly/Nextcloud/Projects/ollama-cloud/src/index.js`).
+All facts below come from the current repository, a fresh local test/build run, and `git log` output generated from this repo. Production AI facts were traced from the Pages Functions in `functions/api/` and the source of the separate deployed private Cloudflare Worker `ollama-cloud.mhzaly.workers.dev` (outside this repo).
 
 ## 2-sentence description
 
