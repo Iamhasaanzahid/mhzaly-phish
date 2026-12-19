@@ -258,3 +258,12 @@ Dated entry after every working step. Times are the system clock on the build ma
   - Defer `registerServiceWorker` until after window load, via `requestIdleCallback(..., timeout 1500)` with `setTimeout` fallback in non-idle environments; cleanup cancels pending registration.
 - Post-change local checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass** (incl. keyboard focus + aria-live + PWA update toast tests); `npm run build` OK; fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**.
 - Initial JS after fix: **69.08 kB gzip** (`index-D6de0azQ.js` 71.82 kB / 23.82 gzip + React 45.26 gzip); `analyze` 16.66, `ResultCard` 4.20, `copy` 1.60, `HistoryView` 1.73, `AboutView` 1.13 kB gzip are lazy; `dist/sw.js` 2939 bytes / 20 precache URLs; CSS 7.22 kB gzip. Initial JS did not grow (-22.11 kB gzip, -24.2%).
+
+## 2026-12-19 00:04 EST — final release step 3: deployed performance pass and Lighthouse verification
+- Deployed ONLY `mhzaly-phish` after `npx wrangler pages project list`: `npx wrangler pages deploy dist --project-name mhzaly-phish --branch main` → deployment `https://62305575.mhzaly-phish.pages.dev`; live `https://mhzaly-phish.pages.dev` HTTP **200**, serving `index-D6de0azQ.js` + `react-cxkclgJA.js`.
+- Real Lighthouse 13.9.1 mobile against live URL, three post-change runs (temporary `.tmp-perf`, not dependencies):
+  - `2026-12-19T05:03:10Z` (00:03:10 EST): Performance 85, Accessibility 100, Best Practices 100, SEO 91; TBT 558 ms, LCP 993 ms, FCP 993 ms, CLS 0, SI 3,091 ms, TTI 1,879 ms.
+  - `2026-12-19T05:03:23Z`: Performance 88, Accessibility 100, Best Practices 100, SEO 91; TBT 462.5 ms, LCP 1,016 ms, FCP 1,016 ms, CLS 0, SI 3,134 ms, TTI 1,672 ms.
+  - `2026-12-19T05:03:36Z`: Performance 92, Accessibility 100, Best Practices 100, SEO 91; TBT 311 ms, LCP 945 ms, FCP 945 ms, CLS 0, SI 3,133 ms, TTI 1,588 ms.
+- **Result: IMPROVED — Performance 88 median (range 85–92) vs baseline 71 median (range 71–73); TBT 462 ms median (range 311–558 ms) vs baseline 1,609 ms median (range 1,371–1,710 ms), ~71% lower; Accessibility/Best Practices/SEO unchanged at 100/100/91; CLS 0.** LCP median 993 ms vs 971 ms baseline (same ~1 s range).
+- Updated `README.md` and `docs/SUBMISSION.md` with real new numbers and date; tests 220/22 pass, fixtures 31/31 PASS, PWA 8/8 PASS, initial JS 69.08 kB gzip.
