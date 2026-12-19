@@ -50,7 +50,7 @@ MHZALY is a heuristic checker, not a guarantee. Its rules are deterministic and 
 ## 7. Built during the buildathon
 
 - **First commit:** `692a03a` on 2026-12-18 at 19:19 PKT (stored as 2026-12-18T09:19:04-05:00 in git).
-- **Commits:** 78 commits at submission (main, public repo `Iamhasaanzahid/mhzaly-phish`).
+- **Commits:** 78 commits at the submission commit `7818ccd` (main, public repo `Iamhasaanzahid/mhzaly-phish`); later commits on `main` are docs/JSDoc-only and do not change release `v1.6` (`9bcfcf3`).
 - **Tags:** `tier1`, `tier2`, `tier3`, `v1`, `v1.1`, `v1.2`, `v1.3`, `v1.4`, `v1.5`, `v1.6`; release `v1.6` is deployed live.
 - **Honest AI note:** all application code in this repository was written during the buildathon window. AI explanations are served through a separate private Cloudflare Worker created on 2026-12-14 (outside this repo), which routes to Cloudflare Workers AI; the repo contains only the Pages Functions that call it.
 
