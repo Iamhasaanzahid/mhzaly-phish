@@ -26,7 +26,7 @@ export const SAMPLE_INPUTS: SampleInput[] = [
       en: 'A lookalike domain, checked by the real rules and live DNS',
       ur: 'نقل ڈومین، اصلی اصولوں اور لائیو DNS سے جانچا جاتا ہے',
     },
-    input: 'Turant verify karein: http://jazzcash-verify-now.example/login',
+    input: 'Foran verify karein: http://jazzcash-verify-now.example/login',
   },
   {
     id: 'cnic-sim-lure',
@@ -41,7 +41,7 @@ export const SAMPLE_INPUTS: SampleInput[] = [
       ur: 'رومن اردو میں فوری دباؤ، CNIC اور OTP کی درخواست',
     },
     input:
-      'Mubarak ho! Aap ka SIM block hone wala hai. Turant CNIC verify karein aur OTP bhejein: http://easypaisa-verify-now.example/sim-block',
+      'Mubarak ho! Aap ka SIM block hone wala hai. Foran CNIC verify karein aur OTP bhejein: http://easypaisa-verify-now.example/sim-block',
   },
   {
     id: 'safe-official',
