@@ -10,6 +10,8 @@ import {
 import { handleStatus as aiStatusHandle, onRequestGet as aiStatusGet } from '../../functions/api/ai-status';
 import { handleAskRequest } from '../../functions/api/ask';
 import {
+  AI_CONSENT_ENGLISH,
+  AI_CONSENT_TEXT,
   AI_FAILURE_MESSAGE,
   AI_MAX_BODY_BYTES,
   AI_GATEWAY_FALLBACK_MODEL_DEFAULT,
@@ -20,6 +22,8 @@ import {
   AI_SYSTEM_PROMPT,
   type AiExplainRequest,
 } from '../lib/ai';
+import { PRIVACY_NOTE } from '../lib/copy';
+import { getUi } from '../lib/i18n';
 
 const URL_PROD = 'https://mhzaly-phish.pages.dev/api/explain';
 const GATEWAY = 'https://ollama-cloud.mhzaly.workers.dev';
@@ -268,5 +272,35 @@ describe('Ollama gateway provider', () => {
     );
     expect(disabled.status).toBe(503);
     expect(await disabled.json()).toMatchObject({ error: AI_FAILURE_MESSAGE });
+  });
+});
+
+describe('privacy processor wording (v1.4 final pass)', () => {
+  it('names Cloudflare Workers AI and the real Mistral AI / Meta models in user-facing copy', () => {
+    expect(AI_CONSENT_TEXT).toContain('Cloudflare Workers AI');
+    expect(AI_CONSENT_TEXT).toContain('Mistral Small');
+    expect(AI_CONSENT_TEXT).toContain('Meta Llama');
+    expect(AI_CONSENT_TEXT).toContain('Pura pasted message nahi bheja jata');
+    expect(AI_CONSENT_ENGLISH).toContain('Cloudflare Workers AI');
+    expect(AI_CONSENT_ENGLISH).toContain('Mistral Small or Meta Llama');
+    expect(AI_CONSENT_ENGLISH).toContain('The pasted message is not sent');
+
+    expect(PRIVACY_NOTE).toContain('Cloudflare Workers AI');
+    expect(PRIVACY_NOTE).toContain('Mistral Small 3.1 24B by Mistral AI');
+    expect(PRIVACY_NOTE).toContain('Meta Llama 3.3 70B by Meta');
+    expect(PRIVACY_NOTE).not.toMatch(/Cloudflare AI\b/);
+
+    for (const lang of ['roman', 'english', 'urdu'] as const) {
+      const ui = getUi(lang);
+      for (const text of [ui.privacyNote, ui.aboutPrivacyBody, ui.aiConsent, ui.aiConsentEnglish, ui.aiAskNote]) {
+        expect(text).toContain('Cloudflare Workers AI');
+        expect(text).toContain('Mistral');
+        expect(text).toContain('Meta Llama');
+      }
+      expect(ui.aboutPrivacyBody).toContain('ollama-cloud.mhzaly.workers.dev');
+      expect(ui.aboutPrivacyBody).not.toMatch(/Cloudflare AI\b/);
+      expect(ui.privacyNote).not.toMatch(/Cloudflare AI\b/);
+      expect(ui.aiAskNote).not.toMatch(/AI gateway/);
+    }
   });
 });

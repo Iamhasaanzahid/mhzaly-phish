@@ -26,7 +26,7 @@ export interface ExplainEnv {
   AI_PROVIDER?: string;
   AI?: AiBinding;
   AI_MODEL?: string;
-  /** Deployed private Ollama-compatible gateway (production-safe provider). */
+  /** Deployed private Ollama-compatible Cloudflare Worker (calls Workers AI directly). */
   AI_GATEWAY_URL?: string;
   AI_GATEWAY_TOKEN?: string;
   AI_GATEWAY_MODEL?: string;
@@ -99,8 +99,10 @@ function hasGatewayConfig(env: ExplainEnv | undefined): boolean {
 
 /**
  * Provider selected from env. `ollama` is local-dev only and never active in
- * production; `ollama-cloud` talks server-side to the deployed authenticated
- * AI gateway and is only enabled when both its URL and token are configured.
+ * production; `ollama-cloud` talks server-side to our deployed private
+ * Cloudflare Worker (Ollama-compatible API, which calls Cloudflare Workers AI)
+ * and is only enabled when both its URL and token are configured. Cloudflare
+ * AI Gateway is not in this request path.
  */
 export function resolveProvider(env: ExplainEnv | undefined, request?: Request): AiProvider {
   const raw = typeof env?.AI_PROVIDER === 'string' ? env.AI_PROVIDER.trim().toLowerCase() : '';
@@ -202,7 +204,8 @@ function secondsUntilNextUtcDay(now: number): number {
 /**
  * Best-effort global daily cap shared by /api/explain and /api/ask within a
  * warm isolate. Resets at UTC midnight. The hard account-wide spend guard
- * belongs in Cloudflare AI Gateway / Workers AI limits.
+ * belongs in the private ollama-cloud Worker or Cloudflare AI Gateway /
+ * Workers AI limits.
  */
 export function checkGlobalDailyCap(
   now: number,
@@ -421,7 +424,7 @@ async function requestGatewayChat(
     }),
     signal,
   }).then(async (response) => {
-    if (!response.ok) throw new Error(`AI gateway upstream HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`AI Worker upstream HTTP ${response.status}`);
     const data: unknown = await response.json();
     return extractGeneratedText(data);
   });
@@ -429,7 +432,8 @@ async function requestGatewayChat(
 }
 
 /**
- * Server-side call to the deployed authenticated AI gateway (Ollama-compatible API).
+ * Server-side call to our deployed private Cloudflare Worker
+ * (Ollama-compatible API, which calls Cloudflare Workers AI directly).
  * Tries the configured primary model, then a fallback model when the primary
  * returns no usable text (for example a reasoning-only empty response).
  */
@@ -442,7 +446,7 @@ async function callOllamaCloud(
 ): Promise<string> {
   const base = parseGatewayBase(env.AI_GATEWAY_URL);
   const token = typeof env.AI_GATEWAY_TOKEN === 'string' ? env.AI_GATEWAY_TOKEN.trim() : '';
-  if (!base || !token) throw new Error('AI gateway configuration is missing');
+  if (!base || !token) throw new Error('AI Worker configuration is missing');
   const primary =
     typeof env.AI_GATEWAY_MODEL === 'string' && env.AI_GATEWAY_MODEL.trim()
       ? env.AI_GATEWAY_MODEL.trim()

@@ -94,7 +94,7 @@ export const ADVICE: Record<Verdict, LocalizedText> = {
 };
 
 export const PRIVACY_NOTE =
-  'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only structured findings are sent to Cloudflare AI; in follow-up Q&A, the structured findings and the short question you type are sent. Your pasted message is never sent.';
+  'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only structured findings are sent through our Cloudflare Pages Function and private Cloudflare Worker to Cloudflare Workers AI (Mistral Small 3.1 24B by Mistral AI or Meta Llama 3.3 70B by Meta, run on Cloudflare); in follow-up Q&A, the structured findings and the short question you type are also sent. Your pasted message is never sent.';
 
 export const PITCH =
   'Pakistanis get fake JazzCash, Easypaisa, bank and NADRA messages every day. Paste it, and MHZALY tells you in 10 seconds if it is a trap, and why.';

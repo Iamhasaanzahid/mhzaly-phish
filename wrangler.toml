@@ -8,6 +8,9 @@ pages_build_output_dir = "dist"
 binding = "AI"
 
 [vars]
+# ollama-cloud = our private Cloudflare Worker at AI_GATEWAY_URL, which calls
+# Cloudflare Workers AI directly (env.AI.run). Cloudflare AI Gateway is NOT in
+# this request path; the AI_GATEWAY_* env/secret names are legacy.
 AI_PROVIDER = "ollama-cloud"
 AI_GATEWAY_URL = "https://ollama-cloud.mhzaly.workers.dev"
 AI_GATEWAY_MODEL = "mistral-small-24b"

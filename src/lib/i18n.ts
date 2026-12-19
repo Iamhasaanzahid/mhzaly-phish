@@ -318,7 +318,7 @@ export const UI: Record<Language, UiStrings> = {
     samplesLabel: 'Try a sample input',
     sampleBadge: 'Sample',
     privacyNote:
-      'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only structured findings (verdict, score, ruleIds, short titles, matched evidence snippets and defanged indicators) are sent to Cloudflare AI; in follow-up Q&A, the structured findings and the short question you type are sent. Your pasted message is never sent.',
+      'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only structured findings (verdict, score, ruleIds, short titles, matched evidence snippets and defanged indicators) are sent through our Cloudflare Pages Function and private Cloudflare Worker to Cloudflare Workers AI (Mistral Small 3.1 24B by Mistral AI or Meta Llama 3.3 70B by Meta, run on Cloudflare); in follow-up Q&A, the structured findings and the short question you type are also sent. Your pasted message is never sent.',
     loadingTitle: 'Rules chal rahe hain · live DNS check ho raha hai…',
     loadingSub:
       'Aam taur par 10 second se kam. DNS timeout par hum “check unavailable” dikhate hain, guess nahi karte.',
@@ -401,8 +401,8 @@ export const UI: Record<Language, UiStrings> = {
     reportCopied: 'Copied',
     reportCopyFailed: 'Copy nahi hua',
     aiExplain: 'AI se samjhayein',
-    aiConsent: 'Is ke liye sirf structured findings Cloudflare AI ko bheje jayenge. Pura pasted message nahi bheja jata.',
-    aiConsentEnglish: 'For this, only structured findings will be sent to Cloudflare AI. The pasted message is not sent.',
+    aiConsent: 'Is ke liye sirf structured findings Cloudflare Workers AI (Mistral Small ya Meta Llama model, hamare private Cloudflare Worker ke zariye) ko bheje jayenge. Pura pasted message nahi bheja jata.',
+    aiConsentEnglish: 'For this, only structured findings will be sent to Cloudflare Workers AI (Mistral Small or Meta Llama model, via our private Cloudflare Worker). The pasted message is not sent.',
     aiConsentConfirm: 'Haan, samjhayein',
     aiGenerating: 'AI samjha raha hai…',
     aiPill: 'AI-GENERATED',
@@ -412,7 +412,7 @@ export const UI: Record<Language, UiStrings> = {
     aiAskPlaceholder: 'Misal: ab main kya karun?',
     aiAskButton: 'Poochein',
     aiAskSending: 'AI jawab de raha hai…',
-    aiAskNote: 'Sirf aap ka likha hua sawal aur upar diye findings AI gateway ko bheje jate hain; pasted message nahi jata. Jawab verdict ko nahi badalta.',
+    aiAskNote: 'Sirf aap ka likha hua sawal aur upar diye findings hamare private Cloudflare Worker ke zariye Cloudflare Workers AI (Mistral Small / Meta Llama) ko bheje jate hain; pasted message nahi jata. Jawab verdict ko nahi badalta.',
     aiAskError: 'AI abhi available nahi, baaqi check theek hai',
     aiSuggestions: ['Ab main kya karun?', 'Yeh link khatarnak kyun hai?', 'Kya main bank ko call karun?'],
     forwardFamily: 'Forward to family',
@@ -451,7 +451,7 @@ export const UI: Record<Language, UiStrings> = {
       'Live DNS results and RDAP registration age (when available) are real, checkable signals. RDAP is best effort and may be unavailable (for example .pk has no RDAP service in the IANA bootstrap list). Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody:
-      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, structured findings (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) are sent to Cloudflare AI. In follow-up Q&A, the same structured findings and the short question you type are sent. The pasted message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
+      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, structured findings (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) are sent through our same-origin Cloudflare Pages Function to our private Cloudflare Worker (ollama-cloud.mhzaly.workers.dev), which calls Cloudflare Workers AI: Mistral Small 3.1 24B (Mistral AI) or Meta Llama 3.3 70B (Meta), run on Cloudflare. In follow-up Q&A, the same structured findings and the short question you type are sent. The pasted message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
     aboutLimitsTitle: 'Limits',
     aboutLimitsBody:
       'This is a helper, not a guarantee. A SAFE verdict does not prove a message is harmless and DANGEROUS does not prove fraud. Never share an OTP, PIN or CNIC; verify through the bank or company’s official website or helpline.',
@@ -519,7 +519,7 @@ export const UI: Record<Language, UiStrings> = {
     samplesLabel: 'Try a sample input',
     sampleBadge: 'Sample',
     privacyNote:
-      'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only structured findings (verdict, score, ruleIds, short titles, matched evidence snippets and defanged indicators) are sent to Cloudflare AI; in follow-up Q&A, the structured findings and the short question you type are sent. Your pasted message is never sent.',
+      'Your text is analyzed in your browser and never uploaded. Only domain names are sent to public DNS resolvers and our RDAP proxy. If you tap the AI button, only structured findings (verdict, score, ruleIds, short titles, matched evidence snippets and defanged indicators) are sent through our Cloudflare Pages Function and private Cloudflare Worker to Cloudflare Workers AI (Mistral Small 3.1 24B by Mistral AI or Meta Llama 3.3 70B by Meta, run on Cloudflare); in follow-up Q&A, the structured findings and the short question you type are also sent. Your pasted message is never sent.',
     loadingTitle: 'Rules are running · live DNS check in progress…',
     loadingSub:
       'Usually under 10 seconds. On a DNS timeout we show “check unavailable” and never guess.',
@@ -602,8 +602,8 @@ export const UI: Record<Language, UiStrings> = {
     reportCopied: 'Copied',
     reportCopyFailed: 'Copy failed',
     aiExplain: 'AI se samjhayein',
-    aiConsent: 'Is ke liye sirf structured findings Cloudflare AI ko bheje jayenge. Pura pasted message nahi bheja jata.',
-    aiConsentEnglish: 'For this, only structured findings will be sent to Cloudflare AI. The pasted message is not sent.',
+    aiConsent: 'Is ke liye sirf structured findings Cloudflare Workers AI (Mistral Small ya Meta Llama model, hamare private Cloudflare Worker ke zariye) ko bheje jayenge. Pura pasted message nahi bheja jata.',
+    aiConsentEnglish: 'For this, only structured findings will be sent to Cloudflare Workers AI (Mistral Small or Meta Llama model, via our private Cloudflare Worker). The pasted message is not sent.',
     aiConsentConfirm: 'Yes, explain',
     aiGenerating: 'AI is explaining…',
     aiPill: 'AI-GENERATED',
@@ -613,7 +613,7 @@ export const UI: Record<Language, UiStrings> = {
     aiAskPlaceholder: 'e.g. What should I do now?',
     aiAskButton: 'Ask',
     aiAskSending: 'AI is answering…',
-    aiAskNote: 'Only the question you type and the findings above are sent to the AI gateway; the pasted message is not. The answer never changes the verdict.',
+    aiAskNote: 'Only the question you type and the findings above are sent through our private Cloudflare Worker to Cloudflare Workers AI (Mistral Small / Meta Llama); the pasted message is not sent. The answer never changes the verdict.',
     aiAskError: 'AI abhi available nahi, baaqi check theek hai',
     aiSuggestions: ['What should I do now?', 'Why is this link dangerous?', 'Should I call my bank?'],
     forwardFamily: 'Forward to family',
@@ -652,7 +652,7 @@ export const UI: Record<Language, UiStrings> = {
       'Live DNS results and RDAP registration age (when available) are real, checkable signals. RDAP is best effort and may be unavailable (for example .pk has no RDAP service in the IANA bootstrap list). Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody:
-      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, structured findings (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) are sent to Cloudflare AI. In follow-up Q&A, the same structured findings and the short question you type are sent. The pasted message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
+      'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, structured findings (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) are sent through our same-origin Cloudflare Pages Function to our private Cloudflare Worker (ollama-cloud.mhzaly.workers.dev), which calls Cloudflare Workers AI: Mistral Small 3.1 24B (Mistral AI) or Meta Llama 3.3 70B (Meta), run on Cloudflare. In follow-up Q&A, the same structured findings and the short question you type are sent. The pasted message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
     aboutLimitsTitle: 'Limits',
     aboutLimitsBody:
       'This is a helper, not a guarantee. A SAFE verdict does not prove a message is harmless and DANGEROUS does not prove fraud. Never share an OTP, PIN or CNIC; verify through the bank or company’s official website or helpline.',
@@ -719,7 +719,7 @@ export const UI: Record<Language, UiStrings> = {
     samplesLabel: 'نمونہ آزمائیں',
     sampleBadge: 'نمونہ',
     privacyNote:
-      'آپ کا متن آپ کے براؤزر میں تجزیہ ہوتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو بھیجے جاتے ہیں۔ AI بٹن دبانے پر صرف structured findings (verdict، score، ruleIds، مختصر titles، matched evidence snippets اور defanged indicators) Cloudflare AI کو بھیجے جاتے ہیں؛ فالو اَپ Q&A میں وہی structured findings اور آپ کا لکھا ہوا مختصر سوال بھیجا جاتا ہے۔ آپ کا پیسٹ کیا ہوا پیغام کبھی نہیں بھیجا جاتا۔',
+      'آپ کا متن آپ کے براؤزر میں تجزیہ ہوتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو بھیجے جاتے ہیں۔ AI بٹن دبانے پر صرف structured findings (verdict، score، ruleIds، مختصر titles، matched evidence snippets اور defanged indicators) ہمارے Cloudflare Pages Function اور نجی Cloudflare Worker کے ذریعے Cloudflare Workers AI کو بھیجے جاتے ہیں، جو Cloudflare پر Mistral Small 3.1 24B (Mistral AI) یا Meta Llama 3.3 70B (Meta) چلاتا ہے؛ فالو اَپ Q&A میں وہی structured findings اور آپ کا لکھا ہوا مختصر سوال بھی بھیجا جاتا ہے۔ آپ کا پیسٹ کیا ہوا پیغام کبھی نہیں بھیجا جاتا۔',
     loadingTitle: 'اصول چل رہے ہیں · لائیو DNS چیک ہو رہا ہے…',
     loadingSub:
       'عام طور پر 10 سیکنڈ سے کم۔ DNS ٹائم آؤٹ پر ہم «چیک دستیاب نہیں» دکھاتے ہیں، اندازہ نہیں لگاتے۔',
@@ -802,8 +802,8 @@ export const UI: Record<Language, UiStrings> = {
     reportCopied: 'کاپی ہو گیا',
     reportCopyFailed: 'کاپی نہیں ہوا',
     aiExplain: 'AI se samjhayein',
-    aiConsent: 'Is ke liye sirf structured findings Cloudflare AI ko bheje jayenge. Pura pasted message nahi bheja jata.',
-    aiConsentEnglish: 'For this, only structured findings will be sent to Cloudflare AI. The pasted message is not sent.',
+    aiConsent: 'Is ke liye sirf structured findings Cloudflare Workers AI (Mistral Small ya Meta Llama model, hamare private Cloudflare Worker ke zariye) ko bheje jayenge. Pura pasted message nahi bheja jata.',
+    aiConsentEnglish: 'For this, only structured findings will be sent to Cloudflare Workers AI (Mistral Small or Meta Llama model, via our private Cloudflare Worker). The pasted message is not sent.',
     aiConsentConfirm: 'ہاں، سمجھائیں',
     aiGenerating: 'AI سمجھا رہا ہے…',
     aiPill: 'AI-GENERATED',
@@ -813,7 +813,7 @@ export const UI: Record<Language, UiStrings> = {
     aiAskPlaceholder: 'مثلاً: اب مجھے کیا کرنا چاہیے؟',
     aiAskButton: 'پوچھیں',
     aiAskSending: 'AI جواب دے رہا ہے…',
-    aiAskNote: 'صرف آپ کا لکھا ہوا سوال اور اوپر دیے گئے findings AI gateway کو بھیجے جاتے ہیں؛ پیسٹ کیا ہوا پیغام نہیں جاتا۔ جواب verdict کو نہیں بدلتا۔',
+    aiAskNote: 'صرف آپ کا لکھا ہوا سوال اور اوپر دیے گئے findings ہمارے نجی Cloudflare Worker کے ذریعے Cloudflare Workers AI (Mistral Small / Meta Llama) کو بھیجے جاتے ہیں؛ پیسٹ کیا ہوا پیغام نہیں جاتا۔ جواب verdict کو نہیں بدلتا۔',
     aiAskError: 'AI ابھی دستیاب نہیں، باقی چیک ٹھیک ہے',
     aiSuggestions: ['اب مجھے کیا کرنا چاہیے؟', 'یہ لنک خطرناک کیوں ہے؟', 'کیا میں بینک کو کال کروں؟'],
     forwardFamily: 'گھر والوں کو بھیجیں',
@@ -851,7 +851,7 @@ export const UI: Record<Language, UiStrings> = {
       'لائیو DNS نتائج اور RDAP رجسٹریشن عمر (جب دستیاب ہو) اصلی اور قابلِ جانچ اشارے ہیں۔ RDAP بہترین کوشش ہے اور دستیاب نہ ہو سکتا ہے (مثلاً .pk کے لیے IANA bootstrap فہرست میں RDAP سروس نہیں ہے)۔ زبان کی شناخت، برانڈ کی مماثلت اور ڈومین کی بناوٹ اندازے ہیں: یہ عام پاکستانی فشنگ طریقوں کو پکڑنے کے لیے بنائے گئے ہیں اور غلط مثبت یا غلط منفی نتائج دے سکتے ہیں۔',
     aboutPrivacyTitle: 'رازداری',
     aboutPrivacyBody:
-      'آپ کا متن آپ کے براؤزر میں تجزیہ ہوتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو جاتے ہیں۔ AI کی سہولت بطور ڈیفالٹ بند ہے: صرف «AI se samjhayein» دبانے پر structured findings (verdict، score، ruleIds، مختصر titles، زیادہ سے زیادہ 200 حروف کے matched evidence snippets، زیادہ سے زیادہ 8 findings اور defanged indicators) Cloudflare AI کو بھیجے جاتے ہیں۔ فالو اَپ Q&A میں وہی structured findings اور آپ کا لکھا ہوا مختصر سوال بھیجا جاتا ہے۔ آپ کا پیسٹ کیا ہوا پیغام اور ہسٹری کبھی نہیں بھیجے جاتے، اور AI کا جواب score یا verdict تبدیل نہیں کرتا۔ کوئی لاگ اِن، کوئی اینالیٹکس اور سرور پر متن کا کوئی ذخیرہ نہیں۔ ہسٹری اور زبان کی ترجیح اسی براؤزر کے localStorage میں رہتی ہے اور کبھی بھی صاف کی جا سکتی ہے۔',
+      'آپ کا متن آپ کے براؤزر میں تجزیہ ہوتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو جاتے ہیں۔ AI کی سہولت بطور ڈیفالٹ بند ہے: صرف «AI se samjhayein» دبانے پر structured findings (verdict، score، ruleIds، مختصر titles، زیادہ سے زیادہ 200 حروف کے matched evidence snippets، زیادہ سے زیادہ 8 findings اور defanged indicators) ہمارے same-origin Cloudflare Pages Function سے ہمارے نجی Cloudflare Worker (ollama-cloud.mhzaly.workers.dev) کے ذریعے Cloudflare Workers AI کو بھیجے جاتے ہیں، جو Cloudflare پر Mistral Small 3.1 24B (Mistral AI) یا Meta Llama 3.3 70B (Meta) چلاتا ہے۔ فالو اَپ Q&A میں وہی structured findings اور آپ کا لکھا ہوا مختصر سوال بھیجا جاتا ہے۔ آپ کا پیسٹ کیا ہوا پیغام اور ہسٹری کبھی نہیں بھیجے جاتے، اور AI کا جواب score یا verdict تبدیل نہیں کرتا۔ کوئی لاگ اِن، کوئی اینالیٹکس اور سرور پر متن کا کوئی ذخیرہ نہیں۔ ہسٹری اور زبان کی ترجیح اسی براؤزر کے localStorage میں رہتی ہے اور کبھی بھی صاف کی جا سکتی ہے۔',
     aboutLimitsTitle: 'حدود',
     aboutLimitsBody:
       'یہ ایک مددگار ہے، ضمانت نہیں۔ «محفوظ» کا مطلب یہ نہیں کہ پیغام بے ضرر ہے اور «خطرناک» فراڈ کا ثبوت نہیں۔ OTP، PIN یا شناختی کارڈ کبھی شیئر نہ کریں؛ بینک یا کمپنی کی آفیشل ویب سائٹ یا ہیلپ لائن سے تصدیق کریں۔',
