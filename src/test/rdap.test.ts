@@ -208,16 +208,19 @@ describe('Pages Function /api/rdap', () => {
     });
     expect(invalid).toMatchObject({ status: 'unavailable' });
 
+    resetRdapCacheForTests();
     const bootstrapError = await queryRdap('broken3.com', {
       fetcher: bootstrapFetcher(undefined, { bootstrap: jsonResponse({}, 503) }) as unknown as typeof fetch,
     });
     expect(bootstrapError).toMatchObject({ status: 'unavailable' });
 
+    resetRdapCacheForTests();
     const invalidBootstrap = await queryRdap('broken4.com', {
       fetcher: bootstrapFetcher(undefined, { bootstrap: jsonResponse({ nope: true }) }) as unknown as typeof fetch,
     });
     expect(invalidBootstrap).toMatchObject({ status: 'unavailable' });
 
+    resetRdapCacheForTests();
     const network = await queryRdap('broken5.com', {
       fetcher: (async () => {
         throw new Error('network down');
