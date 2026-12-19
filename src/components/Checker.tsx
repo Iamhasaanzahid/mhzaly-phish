@@ -1,12 +1,15 @@
-import { useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
+import { Suspense, lazy, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
 import type { AnalysisResult, Language } from '../lib/types';
 import type { UiStrings } from '../lib/i18n';
 import { localized } from '../lib/i18n';
 import { MAX_INPUT_BYTES, MAX_INPUT_CHARS, countCharacters, utf8ByteLength } from '../lib/text';
 import { SAMPLE_INPUTS, type SampleInput } from '../lib/samples';
 import { AlertIcon, ClipboardIcon, CloseIcon, LockIcon, RadarIcon, SearchIcon } from './Icons';
-import { ResultCard } from './ResultCard';
 import { LoadingSkeleton } from './LoadingSkeleton';
+
+const LazyResultCard = lazy(() =>
+  import('./ResultCard').then((module) => ({ default: module.ResultCard })),
+);
 
 export type CheckStatus = 'idle' | 'loading' | 'done' | 'error';
 
@@ -289,13 +292,15 @@ export function Checker({
           <div className="min-w-0">
             {loading && <LoadingSkeleton lang={lang} ui={ui} />}
             {!loading && result && (
-              <ResultCard
-                result={result}
-                sampleLabel={sampleLabel}
-                resultRef={resultRef}
-                lang={lang}
-                ui={ui}
-              />
+              <Suspense fallback={<LoadingSkeleton lang={lang} ui={ui} />}>
+                <LazyResultCard
+                  result={result}
+                  sampleLabel={sampleLabel}
+                  resultRef={resultRef}
+                  lang={lang}
+                  ui={ui}
+                />
+              </Suspense>
             )}
           </div>
         )}

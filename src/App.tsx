@@ -1,10 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Header, type AppView } from './components/Header';
 import { Footer } from './components/Footer';
 import { Checker, type CheckStatus } from './components/Checker';
-import { HistoryView } from './components/HistoryView';
-import { AboutView } from './components/AboutView';
-import { analyzeInput, type AnalyzeOptions } from './lib/analyze';
+import type { AnalyzeOptions } from './lib/analyze';
 import { DEMO_INPUT, DEMO_OPTIONS } from './lib/demo';
 import { LANGUAGE_META, getUi, loadLanguage, saveLanguage } from './lib/i18n';
 import {
@@ -18,6 +16,13 @@ import type { AnalysisResult, Language } from './lib/types';
 import { MAX_INPUT_CHARS, countCharacters } from './lib/text';
 import { SAMPLE_INPUTS, type SampleInput } from './lib/samples';
 import { registerServiceWorker } from './lib/pwa';
+
+const LazyHistoryView = lazy(() =>
+  import('./components/HistoryView').then((module) => ({ default: module.HistoryView })),
+);
+const LazyAboutView = lazy(() =>
+  import('./components/AboutView').then((module) => ({ default: module.AboutView })),
+);
 
 export default function App() {
   const [lang, setLang] = useState<Language>(() => loadLanguage());
@@ -49,7 +54,39 @@ export default function App() {
     document.body.scrollTop = 0;
   }, [view]);
 
-  useEffect(() => registerServiceWorker(() => setUpdateReady(true)), []);
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    let cancelled = false;
+    let idleId: number | undefined;
+    let timerId: number | undefined;
+
+    const register = () => {
+      if (cancelled) return;
+      cleanup = registerServiceWorker(() => setUpdateReady(true));
+    };
+    const schedule = () => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(register, { timeout: 1500 });
+      } else {
+        timerId = window.setTimeout(register, 0);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      schedule();
+    } else {
+      window.addEventListener('load', schedule, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', schedule);
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      cleanup?.();
+    };
+  }, []);
 
   const runCheck = async (
     rawInput: string,
@@ -72,24 +109,32 @@ export default function App() {
     setStatus('loading');
     setSampleId(nextSampleId);
     try {
+      const { analyzeInput } = await import('./lib/analyze');
       const analysis = await analyzeInput(rawInput, options);
       if (seq !== requestSeq.current) return;
       setResult(analysis);
       setStatus('done');
       setHistory((previous) => addHistoryEntry(previous, analysis));
-      window.setTimeout(() => {
-        if (seq !== requestSeq.current) return;
-        const node = resultRef.current;
-        if (!node) return;
-        const reduceMotion =
-          typeof window.matchMedia === 'function' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        node.scrollIntoView?.({
-          behavior: reduceMotion ? 'auto' : 'smooth',
-          block: 'start',
-        });
-        node.focus?.({ preventScroll: true });
-      }, 80);
+      const focusResult = (attempt = 0) => {
+        window.setTimeout(() => {
+          if (seq !== requestSeq.current) return;
+          const node = resultRef.current;
+          if (!node) {
+            // The result card is lazy-loaded; wait briefly for its chunk.
+            if (attempt < 25) focusResult(attempt + 1);
+            return;
+          }
+          const reduceMotion =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          node.scrollIntoView?.({
+            behavior: reduceMotion ? 'auto' : 'smooth',
+            block: 'start',
+          });
+          node.focus?.({ preventScroll: true });
+        }, 80);
+      };
+      focusResult();
     } catch {
       if (seq !== requestSeq.current) return;
       setStatus('error');
@@ -194,17 +239,23 @@ export default function App() {
         )}
 
         {view === 'history' && (
-          <HistoryView
-            entries={history}
-            lang={lang}
-            ui={ui}
-            onRecheck={handleRecheck}
-            onRemove={handleRemoveHistory}
-            onClear={handleClearHistory}
-          />
+          <Suspense fallback={null}>
+            <LazyHistoryView
+              entries={history}
+              lang={lang}
+              ui={ui}
+              onRecheck={handleRecheck}
+              onRemove={handleRemoveHistory}
+              onClear={handleClearHistory}
+            />
+          </Suspense>
         )}
 
-        {view === 'about' && <AboutView lang={lang} ui={ui} />}
+        {view === 'about' && (
+          <Suspense fallback={null}>
+            <LazyAboutView lang={lang} ui={ui} />
+          </Suspense>
+        )}
       </main>
 
       <Footer lang={lang} ui={ui} />
