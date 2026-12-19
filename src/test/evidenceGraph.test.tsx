@@ -72,6 +72,12 @@ describe('EvidenceGraph component', () => {
         .join(' ');
       expect(name.trim().length).toBeGreaterThan(0);
       expect(node.getAttribute('aria-label')).toBeNull();
+      const texts = [...node.querySelectorAll('text')];
+      // Every visible segment except the last must end with whitespace so axe's
+      // visible-text extraction keeps word boundaries matching the accessible name.
+      for (const text of texts.slice(0, -1)) {
+        expect(text.textContent?.endsWith(' ')).toBe(true);
+      }
       const hit = node.querySelector('.graph-node-hit');
       expect(Number(hit?.getAttribute('height'))).toBeGreaterThanOrEqual(180);
     }

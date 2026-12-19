@@ -163,7 +163,7 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
           fill={node.color}
           letterSpacing="0.06em"
         >
-          {node.label}
+          {node.label}{' '}
         </text>
         <text
           id={provenanceId}
@@ -175,7 +175,7 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
           fill={PROVENANCE_COLOR[node.provenance]}
           letterSpacing="0.06em"
         >
-          {node.provenance}
+          {node.provenance}{' '}
         </text>
         <text
           id={titleId}
@@ -185,7 +185,7 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
           fontWeight="600"
           fill="#E7F1FB"
         >
-          {node.title}
+          {node.title}{' '}
         </text>
         <text
           id={subId}
