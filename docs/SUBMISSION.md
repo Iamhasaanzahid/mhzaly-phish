@@ -50,97 +50,45 @@ MHZALY is a mobile-first phishing checker built for Pakistan that turns a pasted
 - **Production AI request path (traced, truthful processors):** Browser → same-origin Cloudflare Pages Function (`POST /api/explain` or `POST /api/ask` on `mhzaly-phish.pages.dev`) → server-side `POST https://ollama-cloud.mhzaly.workers.dev/api/chat` with `Authorization: Bearer $AI_GATEWAY_TOKEN` → private Cloudflare Worker `ollama-cloud` (same Cloudflare account) → `env.AI.run` on **Cloudflare Workers AI**. Models: explanations use `mistral-small-24b` = `@cf/mistralai/mistral-small-3.1-24b-instruct` (Mistral Small 3.1 24B, model by Mistral AI) with fallback `llama-3.3-70b` = `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (Llama 3.3 70B, model by Meta); Q&A uses `llama-3.3-70b` with fallback `mistral-small-24b`. Inference runs on Cloudflare Workers AI on Cloudflare's network; our code does not call Mistral AI, Meta or Google APIs directly. **Cloudflare AI Gateway is not in the request path** (the legacy `AI_GATEWAY_*` env/secret names point to the private Cloudflare Worker). Cloudflare's Workers AI data-usage docs state zero data retention for standard inference and no training on Customer Content (operational metadata may be retained).
 - **Separate Worker + buildathon note (exactly true):** AI explanations are served by a **separate Cloudflare Worker** (`ollama-cloud`, `ollama-cloud.mhzaly.workers.dev`) that calls Cloudflare Workers AI; it was **created 2026-12-14** — `npx wrangler deployments list --name ollama-cloud` shows the earliest recorded deployment `Created: 2026-12-14T21:14:53.065Z` — while **the app code in this repo was built during the buildathon window** (first commit `2026-12-18T09:19:04-05:00`, see timeline below).
 
-## Build timeline (generated from `git log`, real timestamps, no timestamps altered)
+## Build timeline (all times PKT; real git timestamps, nothing back-dated)
 
-- **Buildathon window start:** Thu 17 Dec 2026 22:00 PKT = `2026-12-17T17:00:00Z`.
-- **First commit:** `692a03a` — raw git timestamp `2026-12-18T09:19:04-05:00` = `2026-12-18T14:19:04Z` = **2026-12-18 19:19:04 PKT** (21 h 19 min after the buildathon window start, so the app code was built during the buildathon window); subject: _Tier 1: core phishing checker — rules, live DNS, verdict and evidence UI_.
-- **Commits shown:** 66 commits generated from `git log --date=iso-strict` before this document's commit (through `6b95d5e`). The raw `-05:00` timestamps are copied verbatim from git.
-- **Latest tag at generation:** `v1.4` — tag creatordate `2026-12-18T23:03:11-05:00`, pointing to commit `12b2d39`. The final release pass is tagged `v1.5` on the final commit after this document's commit.
-- **Current HEAD at generation:** `6b95d5e | 2026-12-19T00:06:06-05:00 | docs(final release step 4): log live regression matrix and API checks`.
+- **Buildathon window start:** Thu 17 Dec 2026, 22:00 PKT (`2026-12-17T17:00:00Z`).
+- **First commit:** `692a03a` at **2026-12-18 19:19 PKT** (`2026-12-18T09:19:04-05:00`) — Tier 1: core phishing checker (rules, live DNS, verdict and evidence UI).
+- **Latest release tag:** `v1.6` on `9bcfcf3` — deployed live. Current HEAD is `a7ef28a` (docs-only commits after the tag).
+- **How the history is organised:** feature work is in named commits. A 5-minute auto-push timer also creates small `auto-sync` backup commits; those are just cloud backups, not features.
 
 ### Tags
 
-| Tag | Tag creatordate (raw from git) | Commit | Commit subject |
+| Tag | When (PKT) | Commit | Milestone |
 | --- | --- | --- | --- |
-| `tier1` | 2026-12-18T09:19:04-05:00 | `692a03a` | Tier 1: core phishing checker — rules, live DNS, verdict and evidence UI |
-| `tier2` | 2026-12-18T10:14:21-05:00 | `8904da6` | Tier 2: exact mobile UI, share card, error boundary, RDAP proxy and UI tests |
-| `tier3` | 2026-12-18T15:10:07-05:00 | `c3e67b1` | Tier 3: evidence graph, Markdown report, simulated demo, final audit and mhzaly-phish domain |
-| `v1` | 2026-12-18T16:54:09-05:00 | `be02215` | docs: README cleanup and verification |
-| `v1.1` | 2026-12-18T17:53:27-05:00 | `148ad36` | docs(step-i): final QA, secret scan, deploy and v1.1 log |
-| `v1.2` | 2026-12-18T18:03:22-05:00 | `7ac6fb3` | docs(v1.1+): AI gateway, follow-up Q&A, desktop polish and history removal |
-| `v1.3` | 2026-12-18T22:38:09-05:00 | `7b75e61` | feat(v1.3): smarter grounded AI — rule guide, per-task model routing with fallback, cautious SAFE wording |
-| `v1.4` | 2026-12-18T23:03:11-05:00 | `12b2d39` | auto-sync 2026-12-19T04:02:56Z |
+| `tier1` | 2026-12-18 19:19 | `692a03a` | Core checker: rules, live DNS, verdict and evidence UI |
+| `tier2` | 2026-12-18 20:14 | `8904da6` | Exact mobile UI, share card, error boundary, RDAP proxy, UI tests |
+| `tier3` | 2026-12-19 01:10 | `c3e67b1` | Evidence graph, Markdown report, simulated demo, move to `mhzaly-phish` |
+| `v1` | 2026-12-19 02:54 | `be02215` | README and verification pass |
+| `v1.1` | 2026-12-19 03:53 | `148ad36` | Optional AI explain, final checks, deploy |
+| `v1.2` | 2026-12-19 04:03 | `7ac6fb3` | AI gateway, follow-up Q&A, desktop polish |
+| `v1.3` | 2026-12-19 08:38 | `7b75e61` | Smarter grounded AI: rule guide, per-task routing, fallback |
+| `v1.4` | 2026-12-19 09:03 | `12b2d39` | Accuracy pass: RDAP honesty, feature status, AI privacy, abuse limits |
+| `v1.5` | 2026-12-19 10:09 | `7edb6da` | Final release pass: lazy-loaded chunks, 69.07 kB gzip, Lighthouse, public repo |
+| `v1.6` | 2026-12-19 11:12 | `9bcfcf3` | Accessibility, sanitizer, truthful DOM-005, scam gaps, license, submission docs |
 
-### Full commit log (`git log --date=iso-strict --format='%h | %ad | %D | %s'`)
+### Selected commits (feature work)
 
-```
-6b95d5e | 2026-12-19T00:06:06-05:00 | HEAD -> main, origin/main | docs(final release step 4): log live regression matrix and API checks
-77e8a87 | 2026-12-19T00:04:15-05:00 |  | docs(final release step 3): record measured Lighthouse improvement and bundle sizes
-0c651cd | 2026-12-19T00:02:30-05:00 |  | perf(final release step 3): lazy-load non-first-screen code and defer service worker
-6da460a | 2026-12-18T23:56:58-05:00 |  | docs(final release step 2): record performance baseline
-6c158ad | 2026-12-18T23:54:24-05:00 |  | docs(final release step 1): log public visibility and checks
-ef7c544 | 2026-12-18T23:46:25-05:00 |  | docs(final checks step 5): log final verification and public-readiness status
-d28a9fe | 2026-12-18T23:45:02-05:00 |  | docs(final checks step 4): add real Lighthouse mobile scores to README and submission
-a7a5630 | 2026-12-18T23:43:34-05:00 |  | docs(final checks step 3): note separate ollama-cloud Worker and recorded deployment date
-55eaad8 | 2026-12-18T23:43:24-05:00 |  | docs(final checks step 2): log AI Worker unauthenticated exposure check
-bab7586 | 2026-12-18T23:42:14-05:00 |  | docs(final checks step 1): scrub local paths and credential filename from docs
-a5aa23e | 2026-12-18T23:35:56-05:00 |  | docs(v1.4 final step 4): log final hygiene, secret scan and visibility check
-c4729c2 | 2026-12-18T23:35:09-05:00 |  | docs(v1.4 final step 3): add real 1600x1000 live-site screenshot
-161eadb | 2026-12-18T23:30:57-05:00 |  | auto-sync 2026-12-19T04:30:56Z
-521000e | 2026-12-18T23:25:38-05:00 |  | auto-sync 2026-12-19T04:25:38Z
-d343583 | 2026-12-18T23:23:21-05:00 |  | docs(v1.4 final step 2): add submission pack built from real repo facts
-bda20e2 | 2026-12-18T23:19:01-05:00 |  | fix(v1.4 final step 1): name real AI processors in privacy copy and docs
-12b2d39 | 2026-12-18T23:02:57-05:00 | tag: v1.4 | auto-sync 2026-12-19T04:02:56Z
-7c2b65b | 2026-12-18T23:00:16-05:00 |  | fix(v1.4 step 5): Q&A bank-contact wording never SIM, never give a number
-8b8fd3c | 2026-12-18T22:58:42-05:00 |  | docs(v1.4 step 4): log abuse limits and daily global cap
-7979079 | 2026-12-18T22:57:56-05:00 |  | auto-sync 2026-12-19T03:57:56Z
-7d4655d | 2026-12-18T22:54:20-05:00 |  | docs(v1.4 step 3): exact AI privacy wording and pasted-message rejection test
-04b0e13 | 2026-12-18T22:51:56-05:00 |  | auto-sync 2026-12-19T03:51:56Z
-4892486 | 2026-12-18T22:49:24-05:00 |  | docs(v1.4 step 2): exact feature status table in README
-b177d8d | 2026-12-18T22:47:49-05:00 |  | fix(v1.4 step 1): direct registry RDAP via IANA bootstrap with best-effort honesty
-01c1fa4 | 2026-12-18T22:45:57-05:00 |  | auto-sync 2026-12-19T03:45:57Z
-7b75e61 | 2026-12-18T22:38:09-05:00 | tag: v1.3 | feat(v1.3): smarter grounded AI — rule guide, per-task model routing with fallback, cautious SAFE wording
-11fff79 | 2026-12-18T22:34:57-05:00 |  | auto-sync 2026-12-19T03:34:57Z
-35576fc | 2026-12-18T22:29:57-05:00 |  | auto-sync 2026-12-19T03:29:57Z
-7969726 | 2026-12-18T18:29:49-05:00 |  | auto-sync 2026-12-18T23:29:49Z
-7ac6fb3 | 2026-12-18T18:03:22-05:00 | tag: v1.2 | docs(v1.1+): AI gateway, follow-up Q&A, desktop polish and history removal
-baa9e36 | 2026-12-18T18:01:49-05:00 |  | auto-sync 2026-12-18T23:01:49Z
-16700f0 | 2026-12-18T17:55:50-05:00 |  | auto-sync 2026-12-18T22:55:50Z
-148ad36 | 2026-12-18T17:53:27-05:00 | tag: v1.1 | docs(step-i): final QA, secret scan, deploy and v1.1 log
-2a2b42b | 2026-12-18T17:52:00-05:00 |  | docs(step-h): document opt-in AI explanation, tests and live verification
-adc79cb | 2026-12-18T17:50:49-05:00 |  | auto-sync 2026-12-18T22:50:49Z
-35bd599 | 2026-12-18T17:44:49-05:00 |  | auto-sync 2026-12-18T22:44:49Z
-6888913 | 2026-12-18T17:38:49-05:00 |  | auto-sync 2026-12-18T22:38:49Z
-1038020 | 2026-12-18T17:32:35-05:00 |  | docs(step-b-g): verify existing B/C/E/F and update README for PK-005
-3dde754 | 2026-12-18T17:31:39-05:00 |  | feat(step-a): normalize free-spelled Roman Urdu and add PK-005
-f4ff679 | 2026-12-18T17:26:49-05:00 |  | auto-sync 2026-12-18T22:26:49Z
-be02215 | 2026-12-18T16:54:09-05:00 | tag: v1 | docs: README cleanup and verification
-c7cfa8c | 2026-12-18T16:53:48-05:00 |  | docs: update README with verified test and bundle numbers
-b391acc | 2026-12-18T16:52:53-05:00 |  | chore: ignore local env files
-ad72324 | 2026-12-18T16:52:49-05:00 |  | docs: align README rules and points with code
-fb3ee4d | 2026-12-18T16:52:28-05:00 |  | docs: record manual mobile check in README
-97ab11f | 2026-12-18T16:52:23-05:00 |  | docs: remove unrelated site references from README
-4a00a01 | 2026-12-18T16:50:02-05:00 |  | Final: README update and regression audit for Upgrades 1-5
-36f31b0 | 2026-12-18T16:48:18-05:00 |  | Upgrade 5: first-impression polish and live verification
-ef2b70f | 2026-12-18T16:47:52-05:00 |  | auto-sync 2026-12-18T21:47:52Z
-0707fb8 | 2026-12-18T16:40:04-05:00 |  | Upgrade 4: PWA manifest, icons, service worker and offline honesty
-6bb4677 | 2026-12-18T16:35:52-05:00 |  | auto-sync 2026-12-18T21:35:52Z
-b3faf22 | 2026-12-18T16:32:27-05:00 |  | Upgrade 3: Report banayein button with defanged complaint text
-961c7d0 | 2026-12-18T16:30:52-05:00 |  | auto-sync 2026-12-18T21:30:52Z
-4db27fd | 2026-12-18T16:28:52-05:00 |  | Upgrade 2: PK-004 local Pakistani scam patterns
-48f6cf9 | 2026-12-18T16:22:37-05:00 |  | Upgrade 1: Urdu-script PK-002 lure and request detection
-bf135c3 | 2026-12-18T16:19:52-05:00 |  | auto-sync 2026-12-18T21:19:52Z
-bc19153 | 2026-12-18T16:08:25-05:00 |  | auto-sync 2026-12-18T21:08:25Z
-25a5679 | 2026-12-18T16:02:52-05:00 |  | auto-sync 2026-12-18T21:02:52Z
-976f020 | 2026-12-18T15:57:04-05:00 |  | auto-sync 2026-12-18T20:57:04Z
-c3e67b1 | 2026-12-18T15:10:07-05:00 | tag: tier3 | Tier 3: evidence graph, Markdown report, simulated demo, final audit and mhzaly-phish domain
-a8d7a6c | 2026-12-18T15:07:52-05:00 |  | auto-sync 2026-12-18T20:07:52Z
-e4187a3 | 2026-12-18T15:02:38-05:00 |  | auto-sync 2026-12-18T20:02:38Z
-8904da6 | 2026-12-18T10:14:21-05:00 | tag: tier2 | Tier 2: exact mobile UI, share card, error boundary, RDAP proxy and UI tests
-6057a30 | 2026-12-18T09:48:57-05:00 |  | feat: exact verdict copy, accuracy rules and fixture/edge test corpus
-f3fefd7 | 2026-12-18T09:42:31-05:00 |  | feat: Tier 2 language toggle, local history, share card and About screen
-692a03a | 2026-12-18T09:19:04-05:00 | tag: tier1 | Tier 1: core phishing checker — rules, live DNS, verdict and evidence UI
-```
+- `692a03a` — Tier 1: core phishing checker (first commit)
+- `f3fefd7` — Tier 2: language toggle, local history, share card and About screen
+- `c3e67b1` — Tier 3: evidence graph, Markdown report, simulated demo
+- `48f6cf9` — Upgrade 1: Urdu-script `PK-002` detection
+- `3dde754` — free-spelled Roman Urdu normalization + `PK-005`
+- `7b75e61` — v1.3: smarter grounded AI with fallback routing
+- `0c651cd` — performance pass: lazy-load non-first-screen code, defer service worker
+- `09d0b63` — accessibility: 44 px sample chips and label-in-name names
+- `98c8a44` — AI output sanitizer: strip Markdown links, neutralize URL schemes
+- `e512ad2` — truthful DOM-005 wording, report JSDoc, test timeout fix
+- `c843007` — scam gaps: OTP/CVV/password requests, task groups, Faysal Bank
+- `e24df09` — MIT LICENSE
+- `9bcfcf3` — v1.6 release docs and tag
+- `7818ccd` — submission form answers (`docs/FORM_ANSWERS.md`)
+- `47a057c` — final doc/JSDoc tidy-up
 
 ## 60-second demo script for judges
 

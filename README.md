@@ -7,6 +7,7 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
 - **Live:** https://mhzaly-phish.pages.dev
 - **RDAP:** best effort, may be unavailable (looks up the domain's registry service using the IANA bootstrap list; TLDs without an RDAP service, including `.pk`, return unavailable)
 - **Pages project:** `mhzaly-phish`
+- **Built by:** mhzaly, during the Banao Express buildathon (December 2026)
 - **Built for Banao Express** — submission pack: [`docs/SUBMISSION.md`](docs/SUBMISSION.md)
 - **No login. No analytics. No server-side text storage.**
 - **Optional `AI se samjhayein`** — off by default, opt-in with consent, explains the existing verdict/findings in simple Roman Urdu; deterministic scoring never depends on AI. Production inference runs on **Cloudflare Workers AI** (`Mistral Small 3.1 24B` by Mistral AI / `Meta Llama 3.3 70B` by Meta) via our server-side private Cloudflare Worker; Cloudflare AI Gateway is not in the request path.
@@ -218,7 +219,7 @@ Or directly: `npx wrangler pages deploy dist --project-name mhzaly-phish --branc
 - **v1.2+ (done)** — smarter grounded AI: `AI_RULE_GUIDE` rule meanings in both prompts, per-task model routing (`mistral-small-24b` explanations, `llama-3.3-70b` Q&A) with automatic fallback on empty/failed responses, safe-verdict cautious template, direct bank-call guidance, Latin-letters-only Roman Urdu guardrails; added failover/prompt tests.
 - **v1.4 accuracy pass (done)** — direct registry RDAP via IANA bootstrap with `RDAP: best effort, may be unavailable` honesty; exact feature status table; precise AI privacy wording (structured findings; follow-up adds only the typed question; never the pasted message) + `/api/ask` extra-field rejection; per-IP rate limits and 4 KB body caps on `/api/explain`, `/api/ask`, `/api/ai-status` plus shared 500/day global cap; Q&A bank-contact wording (official number on bank card or bank's official website, never SIM, never give any phone number).
 
-## Final verification (2026-12-18, v1.4 accuracy pass)
+## Verification and results
 
 Mobile check: performed manually by the author on a real Android phone (Brave browser) on 19 December 2026.
 
@@ -239,7 +240,7 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 - A later fresh single Lighthouse 12.8.2 mobile run on 2026-12-19 01:14 EST after the final v1.6 fixes scored Performance 89, Accessibility 100, Best Practices 96, SEO 91 (FCP 1.4 s, LCP 1.5 s, TBT 400 ms, CLS 0); single-run scores vary with network/device.
 - Earlier 360×640/360×400 headless-Chrome CDP audits confirmed no horizontal overflow, 56/140/52/44 px dimensions, verdict focus/reveal, reduced-motion behavior, AA contrast and offline service-worker behavior; this pass preserved those mobile classes while widening only the desktop shell and was re-verified with the unit/component/build/PWA/fixture/curl suites above (no local Chromium binary was available for a new CDP run).
 
-### Fixture self-audit (31 checks, 31 PASS, 0 FAIL)
+### Fixture checks (31 checks, 31 PASS, 0 FAIL)
 
 | Fixture / check | Expected | Actual | Result |
 | --- | --- | --- | --- |
@@ -275,7 +276,7 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 | pk-family:example.edu.pk | no DOM-004 SAFE 0 | SAFE 0 | **PASS** |
 | pk-family:example.xyz.pk | no DOM-004 SAFE 0 | SAFE 0 | **PASS** |
 
-### Upgrade & feature audit
+### Feature checks
 
 | Area | Check | Evidence | Result |
 | --- | --- | --- | --- |

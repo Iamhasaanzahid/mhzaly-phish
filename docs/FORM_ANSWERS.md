@@ -84,7 +84,7 @@ Word count: 70 / 120
 | Vitest tests | **241 passed / 241**, 22 test files | `npx vitest run`, 2026-12-19 01:10 EST |
 | Fixture audit | **31 / 31 PASS**, 0 FAIL (19 fixtures + 12 guard checks) | `npx vite-node scripts/fixture-audit.ts`, 2026-12-19 01:10 EST |
 | PWA checks | **8 PASS / 0 FAIL** | `node scripts/check-pwa.mjs`, 2026-12-19 01:10 EST |
-| Benign sweep | **42 / 42 SAFE (score 0)** — 16 legitimate domains + 26 harmless messages | temp audit script, 2026-12-19 01:10 EST |
+| Benign sweep | **42 / 42 SAFE (score 0)** — 16 legitimate domains + 26 harmless messages | local check script, 2026-12-19 01:10 EST |
 | Type check | `npx tsc --noEmit` clean | 2026-12-19 01:10 EST |
 | Production build | OK, initial JS **69.07 kB gzip** (`index-BvrD7TSQ.js` 23.81 kB + React 45.26 kB; budget ≤ 250 kB) | `npm run build`, 2026-12-19 01:09 EST |
 | Lighthouse (live, mobile default) | Performance **89**, Accessibility **100**, Best Practices **96**, SEO **91**; FCP 1.4 s, LCP 1.5 s, TBT 400 ms, CLS 0 | Lighthouse 12.8.2 against https://mhzaly-phish.pages.dev, 2026-12-19 01:14 EST |

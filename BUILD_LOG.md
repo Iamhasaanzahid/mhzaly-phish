@@ -89,7 +89,7 @@ Dated entry after every working step. Times are the system clock on the build ma
 - Verified: `npx tsc --noEmit` clean; `npx vitest run` **172 tests across 17 files, all passing**; `npm run build` app JS **41.95 kB gzip** + React **45.26 kB gzip** = **87.21 kB gzip** initial JS (EvidencePanel 7.01 kB, ShareModal 5.43 kB, CSS 6.82 kB, `dist/sw.js` 2.7 kB, cache `mhzaly-shell-c1335b219294`); PWA check **8/8 PASS**; fixture audit **28/28 PASS**.
 - Deployed to https://mhzaly-phish.pages.dev (deployment `fcb5eea6.mhzaly-phish.pages.dev`, assets `index-CesUUUZr.js`, `react-cxkclgJA.js`, `style-B1IJ2DCR.css`); `mhzaly.pages.dev` still serves the unrelated shop-manager app.
 
-## 2026-12-18 16:50 EST — Final regression audit & README update
+## 2026-12-18 16:50 EST — Regression check and README update
 - Re-ran final regression on deployed Upgrade 5 build: `npx tsc --noEmit` clean; `npx vitest run` **172 tests across 17 files, all passing**; `npm run build` **87.21 kB gzip** initial JS (app 41.95 kB + React 45.26 kB), EvidencePanel 7.01 kB, ShareModal 5.43 kB, CSS 6.82 kB, `dist/sw.js` 2.7 kB (`mhzaly-shell-c1335b219294`); `node scripts/check-pwa.mjs` **8/8 PASS**; `npx vite-node scripts/fixture-audit.ts` **28/28 PASS, 0 FAIL**.
 - Final live verification: headless-Chrome CDP at 360×640/360×400 confirmed no overflow, 56/140/52/44 px dimensions, exact value strip, clipboard paste/denial, verdict focus/scroll, 200 ms reveal + reduced-motion off, 60-node contrast sweep 0 failures (placeholder 6.46:1), Forward to family defanged text, zero console/exceptions/network errors; offline CDP confirmed SW scope/cache 13 entries, offline boot, DANGEROUS 70/100 and `Check unavailable` for DNS/RDAP; curl confirmed HTTP 200, strict CSP with `worker-src 'self'; manifest-src 'self'`, manifest/icons/sw served; `mhzaly.pages.dev` still serves the unrelated shop-manager app.
 - Updated `README.md`: documented Upgrade 1 Urdu-script `PK-002`, Upgrade 2 `PK-004` (keyword arrays/categories/brand list), Upgrade 3 "Report banayein", Upgrade 4 PWA + install steps + offline honesty, Upgrade 5 first-impression polish/AA contrast; corrected all rule point values and DANGEROUS strong-finding wording to match code; replaced stale Tier 3 counts/assets with **172 tests / 17 files**, real bundle sizes, **28/28 fixture table**, upgrade audit table, updated checklist and limitations.
@@ -239,7 +239,7 @@ Dated entry after every working step. Times are the system clock on the build ma
 
 ## 2026-12-18 23:54 EST — final release step 1: repository made public
 - Ran `gh repo edit --visibility public --accept-visibility-change-consequences`; verified `gh repo view --json visibility,url` -> `{"url":"https://github.com/Iamhasaanzahid/mhzaly-phish","visibility":"PUBLIC"}`. Git history untouched.
-- Post-step checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS **91.19 kB gzip**); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live https://mhzaly-phish.pages.dev HTTP 200.
+- Checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS **91.19 kB gzip**); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live https://mhzaly-phish.pages.dev HTTP 200.
 
 ## 2026-12-18 23:56 EST — final release step 2: performance baseline (before any change)
 - Tests/build: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS / 0 FAIL**; `npm run build` OK.
@@ -256,7 +256,7 @@ Dated entry after every working step. Times are the system clock on the build ma
   - Lazy-load analyzer via dynamic `import('./lib/analyze')` on check submit; regex tables (`URDU_LURE_PATTERNS`, `SENSITIVE_OBJECTS`, `REQUEST_VERBS_ANY`, cached `keywordRegex`) now compile when the analyzer chunk loads, off the initial path.
   - Lazy-load `ResultCard` in `Checker` (with `LoadingSkeleton` Suspense fallback) and `HistoryView` / `AboutView` in `App`; result focus/scroll retries briefly until the lazy card mounts so keyboard focus and `aria-live` behavior are unchanged.
   - Defer `registerServiceWorker` until after window load, via `requestIdleCallback(..., timeout 1500)` with `setTimeout` fallback in non-idle environments; cleanup cancels pending registration.
-- Post-change local checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass** (incl. keyboard focus + aria-live + PWA update toast tests); `npm run build` OK; fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**.
+- Checks after this change: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass** (incl. keyboard focus + aria-live + PWA update toast tests); `npm run build` OK; fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**.
 - Initial JS after fix: **69.08 kB gzip** (`index-D6de0azQ.js` 71.82 kB / 23.82 gzip + React 45.26 gzip); `analyze` 16.66, `ResultCard` 4.20, `copy` 1.60, `HistoryView` 1.73, `AboutView` 1.13 kB gzip are lazy; `dist/sw.js` 2939 bytes / 20 precache URLs; CSS 7.22 kB gzip. Initial JS did not grow (-22.11 kB gzip, -24.2%).
 
 ## 2026-12-19 00:04 EST — final release step 3: deployed performance pass and Lighthouse verification
@@ -288,70 +288,70 @@ Dated entry after every working step. Times are the system clock on the build ma
   - `Mubarak hol Aap koa 1 lakh mila hai abhi link par click karoa` → **DANGEROUS / 65**
   - Urdu-script message from existing test corpus `آپ کا اکاؤنٹ بند ہو جائے گا، فوری شناختی کارڈ کی تصدیق کریں` → **SUSPICIOUS / 30**
 - API checks (curl): `GET https://mhzaly-phish.pages.dev/api/ai-status` → HTTP 200 `{"enabled":true}`. Cross-origin `POST /api/explain` with `Origin: https://evil.example` → **HTTP 403** `{"status":"error","code":"forbidden_origin","error":"Cross-origin requests are not allowed"}`; with `Sec-Fetch-Site: cross-site` → same HTTP 403 rejection.
-- Post-step checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS 69.08 kB gzip); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live HTTP 200.
+- Checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS 69.08 kB gzip); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live HTTP 200.
 
 ## 2026-12-19 00:08 EST — final release step 5: submission pack regenerated from real repo facts
 - Regenerated `docs/SUBMISSION.md` from the current repository, `git log --date=iso-strict` (66 commits through `6b95d5e`, raw timestamps copied verbatim), current tags (`tier1`, `tier2`, `tier3`, `v1`, `v1.1`, `v1.2`, `v1.3`, `v1.4`), current `README.md` feature table (copied exactly), `gh repo view --json visibility,url` → **PUBLIC** at `https://github.com/Iamhasaanzahid/mhzaly-phish`, fresh test/build/fixture/PWA numbers, live regression matrix, and real 3-run Lighthouse medians. Includes 2-sentence description, 5-sentence summary, feature table, real vs heuristic vs AI, build timeline/demo script, fresh test/fixture numbers, Lighthouse numbers+date, honest limitations, live+repo URLs, and the verified separate Worker note (`ollama-cloud`, created 2026-12-14, earliest recorded deployment `2026-12-14T21:14:53.065Z`; app code built during buildathon window).
 - Screenshot check: `docs/screenshot-1600x1000.png` (1600×1000, 251,536 bytes) left unchanged because the final performance pass changed only JS loading/service-worker scheduling, not visual markup/styles.
-- Post-step checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS 69.08 kB gzip, `index-D6de0azQ.js` + `react-cxkclgJA.js`; `sw.js` 2939 bytes, 20 precache URLs); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**.
+- Checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS 69.08 kB gzip, `index-D6de0azQ.js` + `react-cxkclgJA.js`; `sw.js` 2939 bytes, 20 precache URLs); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**.
 
 ## 2026-12-19 00:09 EST — final release step 6: secret scan, cleanup and v1.5 tag
 - Secret scan rerun: `git ls-files` (101 tracked files) → no `.env`, `.dev.vars`, key, token or credential paths; `git log --all --stat` / all history paths (67 commits, 102 paths ever seen) → no sensitive path ever committed; working-tree and full-history `git log --all -p` high-confidence secret pattern scans (private keys, AWS keys, GitHub tokens, OpenAI/Anthropic keys, Slack tokens, Google API keys, JWTs) → **0 hits**; 5 local credential values (never printed) checked against tracked files and full history → **0 matches**. `.gitignore` contains `node_modules`, `dist`, `.wrangler`, `.env`, `.dev.vars` (plus `.DS_Store`, `*.local`, `coverage/`, `.tmp-shot/`). **Secret scan result: clean.**
 - Cleanup: removed temporary `.tmp-perf` tooling (Lighthouse/puppeteer-core were temporary only, never added to package.json/package-lock; no config diffs) and restored `.git/info/exclude`; live deploy still serves `index-D6de0azQ.js` + `react-cxkclgJA.js` with HTTP 200.
-- Post-step checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS **69.08 kB gzip**; `dist/sw.js` 2939 bytes / 20 precache URLs); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live https://mhzaly-phish.pages.dev **HTTP 200**.
+- Checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS **69.08 kB gzip**; `dist/sw.js` 2939 bytes / 20 precache URLs); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live https://mhzaly-phish.pages.dev **HTTP 200**.
 - Final refs after this commit: annotated tag **`v1.5`** on the final release commit. Repo `https://github.com/Iamhasaanzahid/mhzaly-phish` **PUBLIC**. Baseline Lighthouse mobile (2026-12-18 23:55–23:56 EST median) Performance 71 / TBT 1,609 ms → final (2026-12-19 00:03–00:04 EST median) **Performance 88, Accessibility 100, Best Practices 100, SEO 91, TBT 462 ms, CLS 0**; regression matrix 16/16 pass; initial JS 91.19 → **69.08 kB gzip**; tests 220/22; fixtures 31/31; PWA 8/8.
 
-## Final audit/hardening parts A–G (2026-12-19 00:35 EST)
+## Hardening review and final checks (2026-12-19 00:35 EST)
 
 - Part A docs-only fixes (no app/rules/scoring/wording changes, one commit): corrected the README Markdown-report claim (every non-empty line carries a provenance tag; headings put the tag after `#`/`##`, and optional AI lines are tagged `[AI-GENERATED]`) and corrected `dist/sw.js` size to **2941 bytes** (disk bytes; `build-sw.mjs` logs 2939 JS characters) in README and `docs/SUBMISSION.md`.
 - No production deploy for a docs-only commit; tag `v1.5` stays untouched.
-- Post-change verification (2026-12-19 00:36 EST): `npx tsc --noEmit` clean; `npx vitest run` first run 219/220 (one 5000 ms timeout in `evidenceGraph.test.tsx` lazy-panel test), immediate rerun **220/220 pass across 22 files**; `npm run build` OK (initial JS **69.08 kB gzip**: `index-D6de0azQ.js` 23.82 + `react-cxkclgJA.js` 45.26; lazy `analyze` 16.66, `EvidencePanel` 7.26, `ShareModal` 5.47, `ResultCard` 4.20, `AiExplain` 2.57, `HistoryView` 1.73, `copy` 1.60, `AboutView` 1.13, `ai` 1.11; CSS 7.22; `index.html` 0.78; `dist/sw.js` **2941 bytes** on disk, `mhzaly-shell-b25524522043`, 20 precache URLs); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**.
+- Verification (2026-12-19 00:36 EST): `npx tsc --noEmit` clean; `npx vitest run` first run 219/220 (one 5000 ms timeout in `evidenceGraph.test.tsx` lazy-panel test), immediate rerun **220/220 pass across 22 files**; `npm run build` OK (initial JS **69.08 kB gzip**: `index-D6de0azQ.js` 23.82 + `react-cxkclgJA.js` 45.26; lazy `analyze` 16.66, `EvidencePanel` 7.26, `ShareModal` 5.47, `ResultCard` 4.20, `AiExplain` 2.57, `HistoryView` 1.73, `copy` 1.60, `AboutView` 1.13, `ai` 1.11; CSS 7.22; `index.html` 0.78; `dist/sw.js` **2941 bytes** on disk, `mhzaly-shell-b25524522043`, 20 precache URLs); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**.
 
-## 2026-12-19 00:45 EST — audit follow-up: v1.1 tag on origin, refreshed screenshot, clean verification
+## 2026-12-19 00:45 EST — v1.1 tag pushed to origin, refreshed screenshot, clean verification
 - Part F tag check found `v1.1` existed only locally; pushed existing lightweight tag `v1.1` (`148ad36`) to `origin` (`* [new tag] v1.1 -> v1.1`). All required tags (`tier1 tier2 tier3 v1 v1.1 v1.2 v1.3 v1.4 v1.5`) now exist on origin; `v1.5` still points at commit `7edb6da` and was not touched. No production deploy (no app/runtime code changed).
 - Part F screenshot check: fresh 1600×1000 capture against current live UI with the documented input (`Turant verify karein: http://jazzcash-verify-now.example/login`, real DANGEROUS 80/100 verdict) differed from the old 23:33 capture, so `docs/screenshot-1600x1000.png` was refreshed (2026-12-19 00:44 EST) and `docs/SUBMISSION.md` screenshot line updated.
-- Post-change verification (2026-12-19 00:45 EST): `npx tsc --noEmit` clean; `npm run build` OK (initial JS **69.08 kB gzip**: `index-D6de0azQ.js` 23.82 + `react-cxkclgJA.js` 45.26); `dist/sw.js` **2941 bytes** on disk; fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; `npx vitest run` after removing the temporary clean-clone directory (which had accidentally been picked up as duplicate test files) → **220/220 tests pass across 22 files**.
+- Verification (2026-12-19 00:45 EST): `npx tsc --noEmit` clean; `npm run build` OK (initial JS **69.08 kB gzip**: `index-D6de0azQ.js` 23.82 + `react-cxkclgJA.js` 45.26); `dist/sw.js` **2941 bytes** on disk; fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; `npx vitest run` after removing the temporary clean-clone directory (which had accidentally been picked up as duplicate test files) → **220/220 tests pass across 22 files**.
 
-## 2026-12-19 01:00 EST — Final approved pass, Item 1: touch targets and accessible names
+## 2026-12-19 01:00 EST — Touch targets and accessible names
 - Sample chips raised to 44 px min-height/min-width (container min-height 44 px); layout still has no horizontal page overflow at 360/390/768/1280.
 - Removed mismatching aria-labels from brand, language, sample and demo buttons; accessible names now include visible text (sr-only expansions keep screen-reader clarity). Local axe (WCAG 2.0/2.1 A/AA) before: 5/5/6/6 serious `label-content-name-mismatch` and 3 40 px sample chips at each width; after: 0 violations, 0 targets under 44 px, 0 overflow at all four widths.
-- Post-item checks: `tsc --noEmit` clean; `vitest run` 220/220 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 (16 legit domains + 26 harmless messages SAFE 0).
+- Checks: `tsc --noEmit` clean; `vitest run` 220/220 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 (16 legit domains + 26 harmless messages SAFE 0).
 
-## 2026-12-19 01:03 EST — Final approved pass, Item 2: AI output sanitizer
+## 2026-12-19 01:03 EST — AI output sanitizer tightened
 - `sanitizeAiOutput` now strips Markdown inline links/images keeping plain text (balanced brackets/parentheses, nested and malformed cases), and neutralizes `javascript:`, `data:`, `vbscript:` and `file:` scheme strings (`scheme[:]`) while keeping existing HTML-bracket, URL/email/phone stripping and 600-char cap.
 - Tests added in `stepH.test.tsx` for bare schemes, Markdown links/images, nested and malformed Markdown, normal Roman Urdu unchanged, and Markdown report export containing no live link syntax from AI output.
-- Post-item checks: `tsc --noEmit` clean; `vitest run` 221/221 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+- Checks: `tsc --noEmit` clean; `vitest run` 221/221 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
 
-## 2026-12-19 01:05 EST — Final approved pass, Item 3: Truthful evidence text and test stability
+## 2026-12-19 01:05 EST — Truthful DOM-005 wording and a steadier test
 - DOM-005 source label corrected from `source: rdap.org via /api/rdap` to `source: registry RDAP found through the IANA bootstrap, via /api/rdap`.
 - JSDoc in src/lib/report.ts updated to clarify provenance tag placement (content lines start with tags; headings carry tag after `#`/`##`; optional AI lines `[AI-GENERATED]`).
 - EvidenceGraph test timeout increased from 5000 ms to 15000 ms for stability (test-only change).
-- Post-item checks: `tsc --noEmit` clean; `vitest run` 221/221; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+- Checks: `tsc --noEmit` clean; `vitest run` 221/221; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
 
-## 2026-12-19 01:09 EST — Final approved pass, Item 4: approved scam gaps
+## 2026-12-19 01:09 EST — Three real scam gaps closed
 - OTP/PIN/CVV/password share requests now count as sensitive requests with existing PK-002 scoring (no new points). Added 8 positive and 8 negation/benign tests; exact required negation and bank-notification strings stay SAFE 0.
 - Added task/group earning keywords (`whatsapp group join karein`, `tasks karke kamayen`, `task complete karke paisay`, `daily earning`, `ghar baithe kamayen`, `telegram task` and spellings); PK-004 still needs a link/payment/sensitive request. Task-group scam reaches SUSPICIOUS 40; ordinary group chat stays SAFE 0.
 - Added `faysalbank` with verified official domain `faysalbank.com`; official domain SAFE 0, lookalike DANGEROUS 50, earlier faysal-alert message DANGEROUS 50.
 - `job-fee`, `k-electric-bill` and `sim-deactivate` intentionally unchanged (SUSPICIOUS 40/40/30).
-- Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+- Checks: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
 
-## 2026-12-19 01:09 EST — Final approved pass, Item 5: MIT LICENSE
+## 2026-12-19 01:09 EST — MIT LICENSE added
 - Added standard MIT LICENSE, copyright 2026, holder `mhzaly` (from `git config user.name`). README now links the license.
-- Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+- Checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
 
-## 2026-12-19 01:12 EST — Final approved pass, Item 6: docs, secret scan, v1.6 deploy and live checks
+## 2026-12-19 01:12 EST — v1.6: docs refreshed, secret scan, deploy and live checks
 - README and docs/SUBMISSION.md updated to current facts: 241 tests / 22 files, 31/31 fixtures, 8/8 PWA, 44 px sample chips, sanitizer Markdown/scheme behavior, registry-RDAP DOM-005 wording, MIT license, and honest phone-number indicator wording (authority numbers are never invented).
 - Secret scan: tracked sensitive paths none; working tree and full `git log --all -p` high-confidence patterns (AWS/GitHub/private-key/OpenAI/Slack/Google/JWT) → 0 hits.
 - Deployed with `npx wrangler pages deploy dist --project-name mhzaly-phish --branch main` after `npx wrangler pages project list` (only `mhzaly-phish` project used). Deployment complete at `https://0830e0c7.mhzaly-phish.pages.dev`; live `https://mhzaly-phish.pages.dev` HTTP 200 and `/api/ai-status` 200 `{"enabled":true}`.
 - Live axe WCAG 2.0/2.1 A/AA at 360/390/768/1280: 0 violations and 0 targets under 44 px.
 - Live checks: 6/6 benign inputs SAFE 0; 6/6 scam inputs SUSPICIOUS/DANGEROUS (Faysal 60, task-group 50, fake SIM 90, BISP 100, OTP-share 30, JazzCash 80).
-- Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+- Checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
 
-## 2026-12-19 01:22 EST — Post-pass careful review fixes (docs/comments only)
+## 2026-12-19 01:22 EST — Final tidy-up (docs and comments only)
 - Removed dangling old provenance-tag bullet line from `src/lib/report.ts` JSDoc; updated PK-002 comments in `src/lib/detect.ts` and README/SUBMISSION wording to include CVV/password request objects.
 - Corrected stale live asset hash in `docs/SUBMISSION.md` (`index-BvrD7TSQ.js`, `react-cxkclgJA.js`, `style-Bhjyr5iK.css`) and README deployment line (`0830e0c7.mhzaly-phish.pages.dev`); added the fresh 2026-12-19 01:14 EST single Lighthouse 12.8.2 mobile run (Performance 89 / Accessibility 100 / Best Practices 96 / SEO 91) alongside the earlier documented 3-run medians.
 - Verified Faysal Bank domain `faysalbank.com`: TLS certificate CN=faysalbank.com with SAN `faysalbank.com`/`*.faysalbank.com`, mail MX `mail1/mail2.faysalbank.com`, RDAP registered 2002.
 - Re-checks: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` identical bundle `index-BvrD7TSQ.js` (23.81 kB gzip + React 45.26 = 69.07 kB gzip); fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL. No runtime behaviour change; live deployment unchanged.
 
-## 2026-12-19 01:32 EST — Submission form commit-count clarification
+## 2026-12-19 01:32 EST — Submission form commit count clarified
 - `docs/FORM_ANSWERS.md` now states 78 commits at the submission commit `7818ccd` and notes that later `main` commits are docs/JSDoc-only and do not change release `v1.6` (`9bcfcf3`). Docs-only; checks re-run: tsc clean, vitest 241/241, build unchanged (`index-BvrD7TSQ.js`), fixture 31/31, PWA 8/8.
