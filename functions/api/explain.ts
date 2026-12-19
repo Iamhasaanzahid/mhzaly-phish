@@ -2,6 +2,8 @@ import {
   AI_FAILURE_MESSAGE,
   AI_GATEWAY_FALLBACK_MODEL_DEFAULT,
   AI_GATEWAY_MODEL_DEFAULT,
+  AI_GATEWAY_QA_FALLBACK_MODEL_DEFAULT,
+  AI_GATEWAY_QA_MODEL_DEFAULT,
   AI_MODEL_DEFAULT,
   AI_RATE_LIMIT_MAX,
   AI_RATE_LIMIT_WINDOW_MS,
@@ -27,6 +29,8 @@ export interface ExplainEnv {
   AI_GATEWAY_TOKEN?: string;
   AI_GATEWAY_MODEL?: string;
   AI_GATEWAY_FALLBACK_MODEL?: string;
+  AI_GATEWAY_QA_MODEL?: string;
+  AI_GATEWAY_QA_FALLBACK_MODEL?: string;
   OLLAMA_URL?: string;
   OLLAMA_MODEL?: string;
 }
@@ -358,6 +362,7 @@ async function callOllamaCloud(
   prompt: AiPrompt,
   signal: AbortSignal,
   fetcher: typeof fetch,
+  modelsOverride?: string[],
 ): Promise<string> {
   const base = parseGatewayBase(env.AI_GATEWAY_URL);
   const token = typeof env.AI_GATEWAY_TOKEN === 'string' ? env.AI_GATEWAY_TOKEN.trim() : '';
@@ -370,7 +375,12 @@ async function callOllamaCloud(
     typeof env.AI_GATEWAY_FALLBACK_MODEL === 'string' && env.AI_GATEWAY_FALLBACK_MODEL.trim()
       ? env.AI_GATEWAY_FALLBACK_MODEL.trim()
       : AI_GATEWAY_FALLBACK_MODEL_DEFAULT;
-  const models = primary === fallback ? [primary] : [primary, fallback];
+  const models =
+    modelsOverride && modelsOverride.length > 0
+      ? Array.from(new Set(modelsOverride.filter((model) => model.trim())))
+      : primary === fallback
+        ? [primary]
+        : [primary, fallback];
   let lastError: unknown = null;
   for (const model of models) {
     try {
@@ -392,12 +402,27 @@ export async function callAiProvider(
   prompt: AiPrompt,
   signal: AbortSignal,
   fetcher: typeof fetch = fetch,
+  modelsOverride?: string[],
 ): Promise<string> {
   const provider = resolveProvider(env, request);
   if (provider === 'workers-ai') return callWorkersAi(env, prompt, signal);
   if (provider === 'ollama') return callOllama(env, prompt, signal, fetcher);
-  if (provider === 'ollama-cloud') return callOllamaCloud(env, prompt, signal, fetcher);
+  if (provider === 'ollama-cloud') return callOllamaCloud(env, prompt, signal, fetcher, modelsOverride);
   throw new Error('AI provider is disabled');
+}
+
+/** Model order for follow-up Q&A (override via env; defaults to llama then mistral). */
+export function resolveAskModels(env: ExplainEnv | undefined): string[] {
+  const primary =
+    typeof env?.AI_GATEWAY_QA_MODEL === 'string' && env.AI_GATEWAY_QA_MODEL.trim()
+      ? env.AI_GATEWAY_QA_MODEL.trim()
+      : AI_GATEWAY_QA_MODEL_DEFAULT;
+  const fallback =
+    typeof env?.AI_GATEWAY_QA_FALLBACK_MODEL === 'string' &&
+    env.AI_GATEWAY_QA_FALLBACK_MODEL.trim()
+      ? env.AI_GATEWAY_QA_FALLBACK_MODEL.trim()
+      : AI_GATEWAY_QA_FALLBACK_MODEL_DEFAULT;
+  return primary === fallback ? [primary] : [primary, fallback];
 }
 
 export async function readLimitedBody(

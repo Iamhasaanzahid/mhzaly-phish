@@ -9,6 +9,7 @@ import {
 } from '../../functions/api/explain';
 import {
   AI_FAILURE_MESSAGE,
+  AI_GATEWAY_QA_MODEL_DEFAULT,
   AI_MAX_ANSWER_CHARS,
   AI_MAX_QUESTION_CHARS,
   AI_QA_SYSTEM_PROMPT,
@@ -117,6 +118,7 @@ describe('Follow-up Q&A endpoint /api/ask', () => {
     const [, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
     const sent = JSON.parse(String(init.body)) as { messages: { role: string; content: string }[] };
     expect(sent.messages[0]).toEqual({ role: 'system', content: AI_QA_SYSTEM_PROMPT });
+    expect((sent as { model?: string }).model).toBe(AI_GATEWAY_QA_MODEL_DEFAULT);
     expect(sent.messages[1]?.content).toContain('QUESTION_DATA');
     expect(sent.messages[1]?.content).not.toContain('https://evil.example');
     expect(sent.messages[1]?.content).not.toContain('03001234567');

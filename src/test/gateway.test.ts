@@ -3,6 +3,7 @@ import {
   handleExplainRequest,
   isAiEnabled,
   resetExplainRateLimitForTests,
+  resolveAskModels,
   resolveProvider,
   type ExplainEnv,
 } from '../../functions/api/explain';
@@ -11,6 +12,8 @@ import {
   AI_FAILURE_MESSAGE,
   AI_GATEWAY_FALLBACK_MODEL_DEFAULT,
   AI_GATEWAY_MODEL_DEFAULT,
+  AI_GATEWAY_QA_FALLBACK_MODEL_DEFAULT,
+  AI_GATEWAY_QA_MODEL_DEFAULT,
   AI_QA_SYSTEM_PROMPT,
   AI_SYSTEM_PROMPT,
   type AiExplainRequest,
@@ -152,11 +155,24 @@ describe('Ollama gateway provider', () => {
   it('carries the rule guide and safe-verdict guardrails in both prompts', () => {
     expect(AI_GATEWAY_MODEL_DEFAULT).toBe('mistral-small-24b');
     expect(AI_GATEWAY_FALLBACK_MODEL_DEFAULT).toBe('llama-3.3-70b');
+    expect(AI_GATEWAY_QA_MODEL_DEFAULT).toBe('llama-3.3-70b');
+    expect(AI_GATEWAY_QA_FALLBACK_MODEL_DEFAULT).toBe('mistral-small-24b');
+    expect(resolveAskModels({})).toEqual([
+      AI_GATEWAY_QA_MODEL_DEFAULT,
+      AI_GATEWAY_QA_FALLBACK_MODEL_DEFAULT,
+    ]);
+    expect(
+      resolveAskModels({
+        AI_GATEWAY_QA_MODEL: 'mistral-small-24b',
+        AI_GATEWAY_QA_FALLBACK_MODEL: 'mistral-small-24b',
+      }),
+    ).toEqual(['mistral-small-24b']);
     expect(AI_SYSTEM_PROMPT).toContain('PK-001:');
     expect(AI_SYSTEM_PROMPT).toContain('DNS-001:');
     expect(AI_SYSTEM_PROMPT).toContain('SAFE means no known warning sign');
     expect(AI_SYSTEM_PROMPT).toContain('never say the link or message is safe to use');
-    expect(AI_SYSTEM_PROMPT).toContain('Roman Urdu in Latin letters');
+    expect(AI_SYSTEM_PROMPT).toContain('Roman Urdu using only Latin letters');
+    expect(AI_SYSTEM_PROMPT).toContain('never use Urdu, Arabic or Devanagari');
     expect(AI_QA_SYSTEM_PROMPT).toContain('official number printed on the card/SIM');
     expect(AI_QA_SYSTEM_PROMPT).toContain('never promise safety');
     expect(AI_QA_SYSTEM_PROMPT).toContain('Match the strength of the given verdict');

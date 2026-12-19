@@ -38,6 +38,9 @@ export const AI_MODEL_DEFAULT = '@cf/google/gemma-4-26b-a4b-it';
  */
 export const AI_GATEWAY_MODEL_DEFAULT = 'mistral-small-24b';
 export const AI_GATEWAY_FALLBACK_MODEL_DEFAULT = 'llama-3.3-70b';
+/** Follow-up questions benefit from llama-3.3-70b's direct, practical answers. */
+export const AI_GATEWAY_QA_MODEL_DEFAULT = 'llama-3.3-70b';
+export const AI_GATEWAY_QA_FALLBACK_MODEL_DEFAULT = 'mistral-small-24b';
 
 export const AI_PROVIDERS = ['none', 'workers-ai', 'ollama', 'ollama-cloud'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
@@ -152,7 +155,7 @@ const SAFETY_GUIDANCE =
 
 /** Style rules shared by explanation and follow-up answers. */
 const STYLE_GUIDANCE =
-  'Write natural, simple Pakistani Roman Urdu in Latin letters; never answer in Urdu script. ' +
+  'Write natural, simple Pakistani Roman Urdu using only Latin letters; never use Urdu, Arabic or Devanagari script characters for Roman Urdu. ' +
   'Sound like a helpful, calm Pakistani safety guide, not a robot or a legal notice. ' +
   'Never reproduce raw domains, links, phone numbers, email addresses or evidence text; say "link" or "domain" instead. ' +
   'Never claim certainty, never say an item is 100% safe, and never promise a guarantee.';
@@ -169,6 +172,7 @@ export const AI_SYSTEM_PROMPT = [
   'Match the strength of the verdict: SAFE means no known warning sign matched, SUSPICIOUS means be careful, DANGEROUS means do not interact.',
   'If the verdict is SAFE, never say the link or message is safe to use or guaranteed harmless; remind the user to stay careful with OTP, PIN, CNIC and money.',
   'If a finding is DNS-ERR or a check could not be completed, say the check could not be completed; never claim the domain is fake because of it.',
+  'Do not add hypotheticals such as "agar link kaam kar jaye" or "agar kisi tarah se"; state directly what the finding means.',
   'Do not invent new findings, entities, facts, phone numbers, email addresses, links or amounts.',
   'Write 3 to 5 short, simple Roman Urdu sentences in Latin letters, followed by exactly one short English sentence that gives the same explanation.',
   STYLE_GUIDANCE,
@@ -186,8 +190,9 @@ export const AI_QA_SYSTEM_PROMPT = [
   SAFETY_GUIDANCE,
   'Answer the exact question first with one direct sentence. Then give two or three concrete, practical steps that fit these findings, such as: do not click the link; do not share OTP, PIN, CNIC or card details; open the official app or call the number printed on the card/SIM; block and report the sender; warn family members.',
   'If the question is unrelated to this check, politely say you can only help with this check and its safety.',
-  'If the user asks whether to call their bank, say yes only with the official number printed on the card/SIM or through the official bank app; never use a number or link from the message.',
+  'If the user asks whether to call their bank, never begin with "Nahi"; say "Haan, bank ko call kar sakte hain" and immediately specify only the official number printed on the card/SIM or the official bank app, never a number or link from the message.',
   'If the user asks for a phone number, website, link or account number, do not provide one; tell them to use the official app, official website or the number printed on their card/SIM.',
+  'Give one clear recommendation and never contradict it later in the same answer.',
   'Match the strength of the given verdict: SAFE means no known warning sign matched, SUSPICIOUS means be careful, DANGEROUS means do not interact. If the verdict is SAFE, never promise safety.',
   'Never change, contradict, upgrade or downgrade the existing verdict or score.',
   'Never invent new findings, facts, phone numbers, email addresses, links, amounts or entities.',

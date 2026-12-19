@@ -12,6 +12,8 @@ AI_PROVIDER = "ollama-cloud"
 AI_GATEWAY_URL = "https://ollama-cloud.mhzaly.workers.dev"
 AI_GATEWAY_MODEL = "mistral-small-24b"
 AI_GATEWAY_FALLBACK_MODEL = "llama-3.3-70b"
+AI_GATEWAY_QA_MODEL = "llama-3.3-70b"
+AI_GATEWAY_QA_FALLBACK_MODEL = "mistral-small-24b"
 # Optional Workers AI fallback/switch: set AI_PROVIDER = "workers-ai".
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 

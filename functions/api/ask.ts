@@ -16,6 +16,7 @@ import {
   errorBody,
   jsonResponse,
   readLimitedBody,
+  resolveAskModels,
   resolveProvider,
   type ExplainEnv,
   type ExplainOptions,
@@ -122,6 +123,7 @@ export async function handleAskRequest(
       { system: AI_QA_SYSTEM_PROMPT, user: userPrompt },
       controller.signal,
       options.fetcher ?? fetch,
+      resolveAskModels(env),
     );
     const answer = sanitizeAiOutput(raw, AI_MAX_ANSWER_CHARS);
     if (!answer) {
