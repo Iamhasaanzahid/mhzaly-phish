@@ -240,3 +240,12 @@ Dated entry after every working step. Times are the system clock on the build ma
 ## 2026-12-18 23:54 EST — final release step 1: repository made public
 - Ran `gh repo edit --visibility public --accept-visibility-change-consequences`; verified `gh repo view --json visibility,url` -> `{"url":"https://github.com/Iamhasaanzahid/mhzaly-phish","visibility":"PUBLIC"}`. Git history untouched.
 - Post-step checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS **91.19 kB gzip**); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live https://mhzaly-phish.pages.dev HTTP 200.
+
+## 2026-12-18 23:56 EST — final release step 2: performance baseline (before any change)
+- Tests/build: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS / 0 FAIL**; `npm run build` OK.
+- Initial JS: **91.19 kB gzip** (`index-By9g3_2u.js` 138.47 kB / 45.93 kB gzip + React `react-cxkclgJA.js` 140.86 kB / 45.26 kB gzip; lazy chunks ai 1.10, AiExplain 2.53, ShareModal 5.43, EvidencePanel 7.23, CSS 7.22 kB gzip; `dist/sw.js` 2768 bytes / 15 precache URLs). Live https://mhzaly-phish.pages.dev HTTP 200.
+- Real Lighthouse 13.9.1 mobile against live URL (temporary `.tmp-perf` install, headless Brave/Chromium; not an app dependency), three baseline runs:
+  - `2026-12-19T04:55:36Z` (= 2026-12-18 23:55 EST): Performance 71, Accessibility 100, Best Practices 100, SEO 91; TBT 1,710 ms, LCP 1.1 s.
+  - `2026-12-19T04:56:19Z`: Performance 71, Accessibility 100, Best Practices 100, SEO 91; TBT 1,609 ms, LCP 1.0 s.
+  - `2026-12-19T04:56:37Z`: Performance 73, Accessibility 100, Best Practices 100, SEO 91; TBT 1,371 ms, LCP 0.9 s.
+  - **Baseline summary: Performance 71 (median; range 71–73), Accessibility 100, Best Practices 100, SEO 91; TBT 1,609 ms (median; range 1,371–1,710 ms), LCP 0.97 s (median; range 0.94–1.08 s), CLS 0.** Previously recorded single-run baseline was Performance 72 / TBT 1,430 ms (2026-12-18 23:44 EST); run-to-run variance is noted.
