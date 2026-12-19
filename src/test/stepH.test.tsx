@@ -230,6 +230,46 @@ describe('Step H: AI request validation and privacy payload', () => {
     expect(cleaned).toContain('‹script›alert(1)‹/script›');
     expect(sanitizeAiOutput(123)).toBe('');
   });
+
+  it('neutralizes dangerous schemes and strips Markdown link/image syntax keeping plain text', () => {
+    const js = sanitizeAiOutput('javascript:alert(1)');
+    expect(js).not.toMatch(/javascript\s*:/i);
+    expect(js).toContain('javascript[:]alert(1)');
+
+    const markdownLink = sanitizeAiOutput('[click](javascript:alert(1))');
+    expect(markdownLink).toBe('click');
+    expect(markdownLink).not.toMatch(/javascript\s*:/i);
+    expect(markdownLink).not.toContain('](');
+
+    const dataHtml = sanitizeAiOutput('data:text/html,<b>x</b>');
+    expect(dataHtml).not.toMatch(/data\s*:/i);
+    expect(dataHtml).toContain('data[:]text/html,‹b›x‹/b›');
+    expect(dataHtml).not.toContain('<b>');
+
+    expect(sanitizeAiOutput('file:///etc/passwd')).not.toMatch(/file\s*:/i);
+    expect(sanitizeAiOutput('vbscript:msgbox(1)')).not.toMatch(/vbscript\s*:/i);
+
+    const nested = sanitizeAiOutput(
+      'Dekhein [![yahan click](https://img.example/x.png)](javascript:alert(1)) aur [bahar [andar]](https://evil.example)',
+    );
+    expect(nested).toContain('Dekhein yahan click aur bahar [andar]');
+    expect(nested).not.toMatch(/javascript\s*:|https?:\/\//i);
+    expect(nested).not.toContain('](');
+    expect(nested).not.toContain('![');
+
+    const malformed = sanitizeAiOutput(
+      '[click](javascript:alert(1 aur ![alt](https://evil.example/x.png [unclosed',
+    );
+    expect(malformed).toContain('click');
+    expect(malformed).toContain('alt');
+    expect(malformed).toContain('[unclosed');
+    expect(malformed).not.toMatch(/javascript\s*:|https?:\/\//i);
+    expect(malformed).not.toContain('<');
+    expect(sanitizeAiOutput('[broken] (javascript:alert(1))')).not.toMatch(/javascript\s*:/i);
+
+    const roman = 'Aap ka account safe hai. Kisi ko OTP ya PIN na batayein aur official app use karein.';
+    expect(sanitizeAiOutput(roman)).toBe(roman);
+  });
 });
 
 describe('Step H: /api/explain Pages Function', () => {
@@ -568,5 +608,17 @@ describe('Step H: AI UI, consent, failure and Markdown report', () => {
     expect(report).toContain('[RULE MATCH]');
     expect(report).toContain('PK-001');
     expect(report).not.toContain('[AI-GENERATED] DANGEROUS');
+
+    const hostile = buildMarkdownReport(
+      result,
+      'roman',
+      '[click](javascript:alert(1)) ![alt](https://evil.example/x.png) data:text/html,<b>x</b>',
+    );
+    for (const line of hostile.split('\n')) expect(line).not.toContain('](');
+    expect(hostile).not.toContain('![');
+    expect(hostile).not.toMatch(/javascript\s*:/i);
+    expect(hostile).not.toMatch(/data\s*:/i);
+    expect(hostile).not.toContain('https://evil.example');
+    expect(hostile).not.toContain('<b>');
   });
 });

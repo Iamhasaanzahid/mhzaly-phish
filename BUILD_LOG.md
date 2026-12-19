@@ -316,3 +316,8 @@ Dated entry after every working step. Times are the system clock on the build ma
 - Sample chips raised to 44 px min-height/min-width (container min-height 44 px); layout still has no horizontal page overflow at 360/390/768/1280.
 - Removed mismatching aria-labels from brand, language, sample and demo buttons; accessible names now include visible text (sr-only expansions keep screen-reader clarity). Local axe (WCAG 2.0/2.1 A/AA) before: 5/5/6/6 serious `label-content-name-mismatch` and 3 40 px sample chips at each width; after: 0 violations, 0 targets under 44 px, 0 overflow at all four widths.
 - Post-item checks: `tsc --noEmit` clean; `vitest run` 220/220 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 (16 legit domains + 26 harmless messages SAFE 0).
+
+## 2026-12-19 01:03 EST — Final approved pass, Item 2: AI output sanitizer
+- `sanitizeAiOutput` now strips Markdown inline links/images keeping plain text (balanced brackets/parentheses, nested and malformed cases), and neutralizes `javascript:`, `data:`, `vbscript:` and `file:` scheme strings (`scheme[:]`) while keeping existing HTML-bracket, URL/email/phone stripping and 600-char cap.
+- Tests added in `stepH.test.tsx` for bare schemes, Markdown links/images, nested and malformed Markdown, normal Roman Urdu unchanged, and Markdown report export containing no live link syntax from AI output.
+- Post-item checks: `tsc --noEmit` clean; `vitest run` 221/221 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.

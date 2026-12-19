@@ -444,14 +444,80 @@ function stripUrlsAndPhones(input: string): string {
 }
 
 /**
+ * Remove Markdown inline link and image syntax (`[text](url)`, `![alt](url)`)
+ * while keeping only the plain text. Handles nested brackets/parentheses and
+ * leaves malformed syntax labelled text without a live destination.
+ */
+function stripMarkdownLinks(input: string): string {
+  let out = '';
+  let i = 0;
+  while (i < input.length) {
+    const isImage = input[i] === '!' && input[i + 1] === '[';
+    const open = isImage ? i + 1 : i;
+    if (input[open] === '[') {
+      let depth = 0;
+      let close = open;
+      for (; close < input.length; close += 1) {
+        if (input[close] === '\\') {
+          close += 1;
+          continue;
+        }
+        if (input[close] === '[') depth += 1;
+        else if (input[close] === ']') {
+          depth -= 1;
+          if (depth === 0) break;
+        }
+      }
+      if (close < input.length && input[close] === ']' && input[close + 1] === '(') {
+        let parenDepth = 0;
+        let end = close + 1;
+        for (; end < input.length; end += 1) {
+          if (input[end] === '\\') {
+            end += 1;
+            continue;
+          }
+          if (input[end] === '(') parenDepth += 1;
+          else if (input[end] === ')') {
+            parenDepth -= 1;
+            if (parenDepth === 0) break;
+          }
+        }
+        const label = input.slice(open + 1, close);
+        out += stripMarkdownLinks(label);
+        if (end < input.length && input[end] === ')') {
+          // Well-formed link/image: drop the destination entirely.
+          i = end + 1;
+        } else {
+          // Malformed unclosed destination: keep only the label, then let
+          // the remaining text pass through scheme neutralization/defanging.
+          i = close + 2;
+        }
+        continue;
+      }
+    }
+    out += input[i];
+    i += 1;
+  }
+  return out;
+}
+
+/** Neutralize script/file URL schemes so plain text cannot become a live link. */
+function neutralizeSchemes(input: string): string {
+  return input.replace(/(javascript|vbscript|data|file)\s*:/gi, (_match, scheme: string) => `${scheme}[:]`);
+}
+
+/**
  * Treat model output as untrusted plain text:
- * strip URLs/emails/phone numbers, defang remaining link-like strings,
+ * strip Markdown link/image syntax keeping plain text, neutralize script/file
+ * schemes, strip URLs/emails/phone numbers, defang remaining link-like strings,
  * collapse whitespace and cap at 600 characters.
  */
 export function sanitizeAiOutput(raw: unknown, maxChars = AI_MAX_OUTPUT_CHARS): string {
   if (typeof raw !== 'string') return '';
   let out = raw.replace(/\r\n?/g, '\n');
+  out = stripMarkdownLinks(out);
   out = stripUrlsAndPhones(out);
+  out = neutralizeSchemes(out);
   out = out
     .split('\n')
     .map((line) => line.replace(/[ \t]+/g, ' ').trim())
