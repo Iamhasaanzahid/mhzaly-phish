@@ -62,6 +62,19 @@ describe('EvidenceGraph component', () => {
     const otherNode = container.querySelector('[data-rule-id="PK-002"]') as SVGGElement;
     expect(pkNode).toBeTruthy();
     expect(pkNode).toHaveAttribute('aria-pressed', 'false');
+    // Every node is named from its visible SVG text (label-in-name) and has
+    // a transparent hit area tall enough for the 44 px touch target.
+    for (const node of container.querySelectorAll('[data-node-id]')) {
+      const ids = (node.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+      expect(ids.length).toBeGreaterThan(0);
+      const name = ids
+        .map((id) => container.querySelector(`#${id}`)?.textContent ?? '')
+        .join(' ');
+      expect(name.trim().length).toBeGreaterThan(0);
+      expect(node.getAttribute('aria-label')).toBeNull();
+      const hit = node.querySelector('.graph-node-hit');
+      expect(Number(hit?.getAttribute('height'))).toBeGreaterThanOrEqual(180);
+    }
 
     fireEvent.click(pkNode);
     expect(pkNode).toHaveAttribute('aria-pressed', 'true');

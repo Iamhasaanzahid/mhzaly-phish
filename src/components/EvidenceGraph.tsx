@@ -101,12 +101,22 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
     dragRef.current = null;
   };
 
+  // Transparent hit areas keep every node at least ~44 CSS px tall at the
+  // narrowest tested viewport without changing the visual node rectangles.
+  const hitHeight = Math.min(200, model.height);
+  const hitTop = (node: GraphNode) =>
+    Math.max(0, Math.min(node.y - (hitHeight - node.height) / 2, model.height - hitHeight));
+
   const renderNode = (node: GraphNode) => {
     const isSelected = selectedId === node.id;
     const isOnPath = !highlight || highlight.nodes.has(node.id);
     const dimmed = Boolean(highlight) && !isOnPath;
     const stroke = isSelected || (highlight && isOnPath) ? '#00F0FF' : node.color;
     const strokeOpacity = isSelected || (highlight && isOnPath) ? 0.9 : 0.35;
+    const labelId = `graph-${node.id}-label`;
+    const provenanceId = `graph-${node.id}-provenance`;
+    const titleId = `graph-${node.id}-title`;
+    const subId = `graph-${node.id}-sub`;
     return (
       <g
         key={node.id}
@@ -115,7 +125,7 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
         data-highlighted={isOnPath && highlight ? 'true' : undefined}
         role="button"
         tabIndex={0}
-        aria-label={node.ariaLabel}
+        aria-labelledby={`${labelId} ${provenanceId} ${titleId} ${subId}`}
         aria-pressed={isSelected}
         className="graph-node focus-ring"
         style={{ cursor: 'pointer', opacity: dimmed ? 0.4 : 1 }}
@@ -123,6 +133,16 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
         onKeyDown={(event) => handleNodeKeyDown(event, node.id)}
       >
         <rect
+          className="graph-node-hit"
+          x={node.x}
+          y={hitTop(node)}
+          width={node.width}
+          height={hitHeight}
+          fill="transparent"
+          aria-hidden="true"
+        />
+        <rect
+          className="graph-node-body"
           x={node.x}
           y={node.y}
           width={node.width}
@@ -135,6 +155,7 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
         />
         <circle cx={node.x + 13} cy={node.y + 16} r={3} fill={node.color} aria-hidden="true" />
         <text
+          id={labelId}
           x={node.x + 22}
           y={node.y + 19}
           className="mono"
@@ -145,6 +166,7 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
           {node.label}
         </text>
         <text
+          id={provenanceId}
           x={node.x + node.width - 10}
           y={node.y + 18}
           textAnchor="end"
@@ -156,6 +178,7 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
           {node.provenance}
         </text>
         <text
+          id={titleId}
           x={node.x + 14}
           y={node.y + 40}
           fontSize="11"
@@ -164,7 +187,14 @@ export function EvidenceGraph({ result, lang, ui }: EvidenceGraphProps) {
         >
           {node.title}
         </text>
-        <text x={node.x + 14} y={node.y + 57} className="mono" fontSize="8.5" fill="#9FB1C8">
+        <text
+          id={subId}
+          x={node.x + 14}
+          y={node.y + 57}
+          className="mono"
+          fontSize="8.5"
+          fill="#9FB1C8"
+        >
           {node.sub}
         </text>
       </g>

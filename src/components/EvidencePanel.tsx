@@ -334,7 +334,6 @@ function IndicatorChip({ indicator, ui, urdu }: { indicator: Indicator; ui: UiSt
     <button
       type="button"
       onClick={() => void handleCopy()}
-      aria-label={`${ui.copy} ${indicator.type}: ${defangIndicator(indicator)}`}
       title={`${ui.copy} · ${defangIndicator(indicator)}`}
       className={`focus-ring inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-left transition-colors hover:border-accent/40 hover:bg-accent/[0.06] ${urdu ? 'font-urdu' : ''}`}
     >

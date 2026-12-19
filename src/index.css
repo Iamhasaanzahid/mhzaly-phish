@@ -232,7 +232,7 @@ textarea:focus-visible,
 .graph-node {
   transition: opacity 160ms ease;
 }
-.graph-node:focus-visible rect {
+.graph-node:focus-visible .graph-node-body {
   stroke: #00f0ff;
   stroke-width: 2.4px;
   stroke-opacity: 1;
