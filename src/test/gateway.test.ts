@@ -235,7 +235,11 @@ describe('Ollama gateway provider', () => {
     expect(AI_SYSTEM_PROMPT).toContain('Koi known warning sign match nahi hua');
     expect(AI_SYSTEM_PROMPT).toContain('Roman Urdu using only Latin letters');
     expect(AI_SYSTEM_PROMPT).toContain('never use Urdu, Arabic or Devanagari');
-    expect(AI_QA_SYSTEM_PROMPT).toContain('official number printed on the card/SIM');
+    expect(AI_QA_SYSTEM_PROMPT).toContain(
+      "official number printed on their bank card or on the bank's official website",
+    );
+    expect(AI_QA_SYSTEM_PROMPT).toContain('Never give any phone number');
+    expect(AI_QA_SYSTEM_PROMPT).not.toContain('SIM');
     expect(AI_QA_SYSTEM_PROMPT).toContain('never call the message or link "safe"');
     expect(AI_QA_SYSTEM_PROMPT).toContain('Match the strength of the given verdict');
   });

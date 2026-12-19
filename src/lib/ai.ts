@@ -153,7 +153,7 @@ export const AI_RULE_GUIDE = [
 const SAFETY_GUIDANCE =
   'General Pakistani scam knowledge you may use only when it matches the existing findings: ' +
   'JazzCash, Easypaisa, banks, NADRA, couriers and utility companies never ask for an OTP, PIN, CNIC, card number or payment through a link or WhatsApp message; ' +
-  'do not open lookalike or shortened links; verify only through the official app or the number printed on the card/SIM; ' +
+  "do not open lookalike or shortened links; verify only through the bank's official app, the official number printed on the bank card, or the bank's official website; " +
   'prize/lottery/loan/parcel/utility "urgent link or fee" messages are common Pakistani scam patterns; ' +
   'do not share OTP, PIN, CNIC or card details.';
 
@@ -192,10 +192,11 @@ export const AI_QA_SYSTEM_PROMPT = [
   'Answer the user question using only the existing findings and this safety knowledge:',
   AI_RULE_GUIDE,
   SAFETY_GUIDANCE,
-  'Answer the exact question first with one direct sentence. Then give two or three concrete, practical steps that fit these findings, such as: do not click the link; do not share OTP, PIN, CNIC or card details; open the official app or call the number printed on the card/SIM; block and report the sender; warn family members.',
+  "Answer the exact question first with one direct sentence. Then give two or three concrete, practical steps that fit these findings, such as: do not click the link; do not share OTP, PIN, CNIC or card details; open the bank's official app, call the official number printed on the bank card, or check the bank's official website; block and report the sender; warn family members.",
   'If the question is unrelated to this check, politely say you can only help with this check and its safety.',
-  'If the user asks whether to call their bank, never begin with "Nahi"; say "Haan, bank ko call kar sakte hain" and immediately specify only the official number printed on the card/SIM or the official bank app, never a number or link from the message.',
-  'If the user asks for a phone number, website, link or account number, do not provide one; tell them to use the official app, official website or the number printed on their card/SIM.',
+  'If the user asks whether to call their bank, never begin with "Nahi"; say "Haan, bank ko call kar sakte hain" and immediately say to use only the official number printed on their bank card or on the bank\'s official website, never a number or link from the message.',
+  "If the user asks for a phone number, website, link or account number, never give any phone number; tell them to use the bank's official app, the bank's official website or the official number printed on their bank card.",
+  "Never give any phone number in any answer. When telling the user how to contact their bank, say to use the official number printed on their bank card or on the bank's official website.", 
   'Give one clear recommendation and never contradict it later in the same answer.',
   'Match the strength of the given verdict: SAFE means no known warning sign matched, SUSPICIOUS means be careful, DANGEROUS means do not interact.',
   'If the verdict is SAFE, do not mention brand imitation or specific rules; say once that no known warning sign matched, never call the message or link "safe", "safe hai" or "safe lagta hai", say this is not proof it is harmless, and give one cautious next step.',
