@@ -6,7 +6,7 @@
 - **Repo:** https://github.com/Iamhasaanzahid/mhzaly-phish (GitHub visibility: **PUBLIC**, verified with `gh repo view --json visibility,url` on 2026-12-19 00:06 EST)
 - **Pages project:** `mhzaly-phish`
 - **Built for Banao Express**
-- **Screenshot:** `docs/screenshot-1600x1000.png` (1600×1000 live-site capture, 2026-12-18 23:33 EST; UI markup/styles are unchanged by the final performance pass, which only changed JS loading and service-worker scheduling, so the screenshot was left as-is)
+- **Screenshot:** `docs/screenshot-1600x1000.png` (1600×1000 live-site capture, refreshed 2026-12-19 00:44 EST against the current production UI after a real check of `Turant verify karein: http://jazzcash-verify-now.example/login` → DANGEROUS 80/100, showing the verdict card/actions)
 
 All facts below come from this repository, a fresh local test/build run on 2026-12-19, real headless Chromium/Brave runs against the live site, and `git log` output generated from this repo. Production AI facts were traced from the Pages Functions in `functions/api/` and the source of the separate deployed private Cloudflare Worker `ollama-cloud.mhzaly.workers.dev` (outside this repo).
 
