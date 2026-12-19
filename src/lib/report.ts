@@ -53,7 +53,6 @@ function dnsRecordSummary(record: DnsRecordResult): string {
  *
  * - Every indicator, URL, domain, IP and evidence snippet is defanged.
  * - Every non-empty content line starts with a provenance tag ([LIVE SIGNAL], [RULE MATCH] or [SIMULATED]); Markdown headings carry the tag after `#`/`##` (for example `## [SIMULATED] Kyun?`), and optional AI explanation lines are tagged `[AI-GENERATED]`.
- *   [LIVE SIGNAL], [RULE MATCH] or [SIMULATED].
  */
 export function buildMarkdownReport(
   result: AnalysisResult,

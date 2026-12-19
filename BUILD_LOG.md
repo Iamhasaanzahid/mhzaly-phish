@@ -346,3 +346,9 @@ Dated entry after every working step. Times are the system clock on the build ma
 - Live axe WCAG 2.0/2.1 A/AA at 360/390/768/1280: 0 violations and 0 targets under 44 px.
 - Live checks: 6/6 benign inputs SAFE 0; 6/6 scam inputs SUSPICIOUS/DANGEROUS (Faysal 60, task-group 50, fake SIM 90, BISP 100, OTP-share 30, JazzCash 80).
 - Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+
+## 2026-12-19 01:22 EST — Post-pass careful review fixes (docs/comments only)
+- Removed dangling old provenance-tag bullet line from `src/lib/report.ts` JSDoc; updated PK-002 comments in `src/lib/detect.ts` and README/SUBMISSION wording to include CVV/password request objects.
+- Corrected stale live asset hash in `docs/SUBMISSION.md` (`index-BvrD7TSQ.js`, `react-cxkclgJA.js`, `style-Bhjyr5iK.css`) and README deployment line (`0830e0c7.mhzaly-phish.pages.dev`); added the fresh 2026-12-19 01:14 EST single Lighthouse 12.8.2 mobile run (Performance 89 / Accessibility 100 / Best Practices 96 / SEO 91) alongside the earlier documented 3-run medians.
+- Verified Faysal Bank domain `faysalbank.com`: TLS certificate CN=faysalbank.com with SAN `faysalbank.com`/`*.faysalbank.com`, mail MX `mail1/mail2.faysalbank.com`, RDAP registered 2002.
+- Re-checks: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` identical bundle `index-BvrD7TSQ.js` (23.81 kB gzip + React 45.26 = 69.07 kB gzip); fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL. No runtime behaviour change; live deployment unchanged.

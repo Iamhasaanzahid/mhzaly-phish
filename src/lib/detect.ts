@@ -448,7 +448,7 @@ export function detectLureLanguage(text: string): TextMatch[] {
 }
 
 // ---------------------------------------------------------------------------
-// PK-002: requests for OTP / PIN / CNIC / card number
+// PK-002: requests for OTP / PIN / CNIC / card number / CVV / password
 // ---------------------------------------------------------------------------
 
 export type SensitiveKind = 'otp' | 'pin' | 'cnic' | 'card' | 'cvv' | 'password';
@@ -564,7 +564,7 @@ function isNegatedRequest(text: string, verbStart: number, verbEnd: number): boo
 }
 
 /**
- * Find requests for OTP, PIN, CNIC or card number. A request needs a request
+ * Find requests for OTP, PIN, CNIC, card number, CVV or password. A request needs a request
  * verb within a short filler-only window of a sensitive object, in either
  * order, and the verb must not be negated (so "never share your OTP" is clean).
  */
@@ -663,7 +663,7 @@ export function detectSensitiveRequests(text: string): SensitiveRequest[] {
  * treated as equivalent (`k-electric` = `k electric` = `kelectric`).
  *
  * Firing rule (enforced in analyze.ts): a matched category fires PK-004 ONLY
- * when the message also contains a link OR a request for CNIC/OTP/PIN/card
+ * when the message also contains a link OR a request for CNIC/OTP/PIN/card/CVV/password
  * number OR a payment request.
  */
 export const PARCEL_BRAND_TOKENS: readonly string[] = [
