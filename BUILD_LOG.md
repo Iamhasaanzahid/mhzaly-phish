@@ -338,3 +338,11 @@ Dated entry after every working step. Times are the system clock on the build ma
 ## 2026-12-19 01:09 EST — Final approved pass, Item 5: MIT LICENSE
 - Added standard MIT LICENSE, copyright 2026, holder `mhzaly` (from `git config user.name`). README now links the license.
 - Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+
+## 2026-12-19 01:12 EST — Final approved pass, Item 6: docs, secret scan, v1.6 deploy and live checks
+- README and docs/SUBMISSION.md updated to current facts: 241 tests / 22 files, 31/31 fixtures, 8/8 PWA, 44 px sample chips, sanitizer Markdown/scheme behavior, registry-RDAP DOM-005 wording, MIT license, and honest phone-number indicator wording (authority numbers are never invented).
+- Secret scan: tracked sensitive paths none; working tree and full `git log --all -p` high-confidence patterns (AWS/GitHub/private-key/OpenAI/Slack/Google/JWT) → 0 hits.
+- Deployed with `npx wrangler pages deploy dist --project-name mhzaly-phish --branch main` after `npx wrangler pages project list` (only `mhzaly-phish` project used). Deployment complete at `https://0830e0c7.mhzaly-phish.pages.dev`; live `https://mhzaly-phish.pages.dev` HTTP 200 and `/api/ai-status` 200 `{"enabled":true}`.
+- Live axe WCAG 2.0/2.1 A/AA at 360/390/768/1280: 0 violations and 0 targets under 44 px.
+- Live checks: 6/6 benign inputs SAFE 0; 6/6 scam inputs SUSPICIOUS/DANGEROUS (Faysal 60, task-group 50, fake SIM 90, BISP 100, OTP-share 30, JazzCash 80).
+- Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
