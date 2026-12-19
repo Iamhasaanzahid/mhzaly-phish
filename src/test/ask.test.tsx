@@ -98,7 +98,18 @@ describe('Follow-up Q&A endpoint /api/ask', () => {
       (await handleAskRequest(askRequest(validAsk(), { headers: { origin: 'https://evil.example' } }), env))
         .status,
     ).toBe(403);
-    expect((await handleAskRequest(askRequest({ ...validAsk(), text: 'full message' }), env)).status).toBe(400);
+    for (const extra of [
+      { text: 'pasted message full text' },
+      { message: 'pasted message full text' },
+    ]) {
+      const pasted = await handleAskRequest(askRequest({ ...validAsk(), ...extra }), env);
+      expect(pasted.status).toBe(400);
+      expect(await pasted.json()).toMatchObject({
+        status: 'error',
+        code: 'invalid_payload',
+        error: 'Body has missing or unexpected fields',
+      });
+    }
     expect((await handleAskRequest(askRequest({ ...validAsk(), question: 'x' }), env)).status).toBe(400);
     expect(
       (await handleAskRequest(askRequest({ ...validAsk(), question: 'x'.repeat(AI_MAX_QUESTION_CHARS + 1) }), env))

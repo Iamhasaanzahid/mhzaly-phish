@@ -6,9 +6,9 @@ export const AI_FAILURE_MESSAGE = 'AI abhi available nahi, baaqi check theek hai
 
 /** First-use consent text (Roman Urdu + English). */
 export const AI_CONSENT_TEXT =
-  'Is ke liye verdict aur findings Cloudflare AI ko bheje jayenge. Pura message nahi bheja jata.';
+  'Is ke liye sirf structured findings Cloudflare AI ko bheje jayenge. Pura pasted message nahi bheja jata.';
 export const AI_CONSENT_ENGLISH =
-  'For this, the verdict and findings will be sent to Cloudflare AI. The full message is not sent.';
+  'For this, only structured findings will be sent to Cloudflare AI. The pasted message is not sent.';
 export const AI_CONSENT_STORAGE_KEY = 'mhzaly.aiConsent.v1';
 
 export const AI_MAX_BODY_BYTES = 4096;
