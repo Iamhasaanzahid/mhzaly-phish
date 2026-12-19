@@ -217,3 +217,8 @@ Dated entry after every working step. Times are the system clock on the build ma
 - Working tree harmless leftovers fixed in docs: removed local absolute Worker source path from `docs/SUBMISSION.md`; replaced local credentials filename/path mentions in `README.md` and `BUILD_LOG.md` with generic wording. No credential contents were read or printed.
 - Benign matches kept: `.gitignore` ignore rules for `.env`/`.dev.vars`; synthetic test emails/phones (`pass@example.com`, `03001234567`, etc.) and public brand email `support@jazzcash.com.pk` in tests; `const token = raw.trim()` parser line (false positive); localhost/private-IP dev defaults in tests/config/code.
 - History contains no tokens, keys, passwords or credential contents. History still mentions the local path/credential filename in docs/log commits `12b2d39`, `bda20e2`, `d343583`, `a5aa23e` (harmless text, not secrets); git history not rewritten. Repo visibility not changed.
+
+## 2026-12-18 23:43 EST — final checks step 2: AI Worker exposure check (no auth)
+- `curl -i https://ollama-cloud.mhzaly.workers.dev/` (no auth): HTTP/2 **302** with `location: https://ollama-cloud.mhzaly.workers.dev/login`; no AI output.
+- `POST /api/chat` with harmless ping JSON and no auth: HTTP/2 **401**, `content-type: application/json`, body `{"error":"unauthorized","hint":"Login at https://ollama-cloud.mhzaly.workers.dev/login or send Authorization: Bearer <token>"}`.
+- `GET /api/chat` with no auth: HTTP/2 **401**, same unauthorized JSON. No credentials sent; Worker and secrets not modified. No unauthenticated inference exposure found.
