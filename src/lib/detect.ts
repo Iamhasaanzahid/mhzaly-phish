@@ -973,8 +973,8 @@ export interface DomainSignal {
 }
 
 /**
- * DOM-001 punycode (+20), DOM-002 high entropy (+15), DOM-003 deep subdomain
- * (+8), DOM-004 suspicious TLD (+10). .pk family is never flagged by DOM-004.
+ * DOM-001 punycode (+15), DOM-002 high entropy (+15), DOM-003 deep subdomain
+ * (+10), DOM-004 suspicious TLD (+10). .pk family is never flagged by DOM-004.
  */
 export function detectDomainSignals(domain: string): DomainSignal[] {
   const host = normalizeHost(domain);
