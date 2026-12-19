@@ -170,11 +170,12 @@ describe('Ollama gateway provider', () => {
     expect(AI_SYSTEM_PROMPT).toContain('PK-001:');
     expect(AI_SYSTEM_PROMPT).toContain('DNS-001:');
     expect(AI_SYSTEM_PROMPT).toContain('SAFE means no known warning sign');
-    expect(AI_SYSTEM_PROMPT).toContain('never say the link or message is safe to use');
+    expect(AI_SYSTEM_PROMPT).toContain('do not mention brands, companies, links');
+    expect(AI_SYSTEM_PROMPT).toContain('Koi known warning sign match nahi hua');
     expect(AI_SYSTEM_PROMPT).toContain('Roman Urdu using only Latin letters');
     expect(AI_SYSTEM_PROMPT).toContain('never use Urdu, Arabic or Devanagari');
     expect(AI_QA_SYSTEM_PROMPT).toContain('official number printed on the card/SIM');
-    expect(AI_QA_SYSTEM_PROMPT).toContain('never promise safety');
+    expect(AI_QA_SYSTEM_PROMPT).toContain('never call the message or link "safe"');
     expect(AI_QA_SYSTEM_PROMPT).toContain('Match the strength of the given verdict');
   });
 
