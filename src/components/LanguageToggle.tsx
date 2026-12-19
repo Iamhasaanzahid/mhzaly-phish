@@ -22,7 +22,6 @@ export function LanguageToggle({ lang, onChange, label }: LanguageToggleProps) {
             key={code}
             type="button"
             lang={meta.htmlLang}
-            aria-label={meta.label}
             aria-pressed={active}
             onClick={() => onChange(code)}
             // Only pull in the 239 KB Nastaliq face when Urdu is actually active;
@@ -36,6 +35,7 @@ export function LanguageToggle({ lang, onChange, label }: LanguageToggleProps) {
             }`}
           >
             {meta.short}
+            {meta.short !== meta.label && <span className="sr-only"> {meta.label}</span>}
           </button>
         );
       })}

@@ -63,7 +63,7 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 
 ## What Tier 2 added
 
-- **Mobile-first UI spec**: at mobile widths one centred column, 56 px header, 140 px textarea, `used / 8000` counter, clear (x), 52 px primary button, 40 px sample chips, 20 px verdict card with a 6 px coloured left border, 28 px verdict word, JetBrains Mono score, "Kya karein" box, animated evidence panel, exact footer. The shell now widens to `max-w-6xl` on desktop; all 360 px dimensions and 44 px touch targets are unchanged.
+- **Mobile-first UI spec**: at mobile widths one centred column, 56 px header, 140 px textarea, `used / 8000` counter, clear (x), 52 px primary button, 44 px sample chips (min-height 44 px, min-width 44 px), 20 px verdict card with a 6 px coloured left border, 28 px verdict word, JetBrains Mono score, "Kya karein" box, animated evidence panel, exact footer. The shell now widens to `max-w-6xl` on desktop; all 360 px dimensions and 44 px touch targets are unchanged.
 - **Language toggle** (Roman Urdu / اردو / English) with RTL support and a persisted choice.
 - **Local history** (max 50, deduplicated, clearable) and safe clipboard copy.
 - **Share card** (1080 × 1350 PNG): verdict colour band, 96 px verdict word, up to 2 reasons at 44 px, defanged indicators, "Checked with MHZALY" + `mhzaly-phish.pages.dev`; Web Share with files when available, otherwise PNG download.
@@ -128,7 +128,7 @@ The checker works fully without AI. When a provider is configured, a secondary *
 
 | Time | Action | What to point out |
 | --- | --- | --- |
-| 0:00 | Open https://mhzaly-phish.pages.dev at 360/390 px | Single centred column, 56 px header, 140 px textarea, `0 / 8000` counter, disabled 52 px "Check karein" button, 40 px Sample chips, empty-state strip and "Clipboard se paste karein" button. |
+| 0:00 | Open https://mhzaly-phish.pages.dev at 360/390 px | Single centred column, 56 px header, 140 px textarea, `0 / 8000` counter, disabled 52 px "Check karein" button, 44 px Sample chips, empty-state strip and "Clipboard se paste karein" button. |
 | 0:05 | Tap **Show me a trap** (SIMULATED badge) | Offline scripted demo → DANGEROUS, score **80/100**, 3 reasons, pink/purple SIMULATED provenance, "Kya karein" advice. |
 | 0:15 | Tap **Show evidence** | Animated panel opens: score waterfall, **4-column evidence graph**, rule ledger, DNS NXDOMAIN, extracted indicators. |
 | 0:22 | Tap **PK-001** in the graph; press **+**, drag background, press reset | Path Input → PK-001 → Verdict lights up in cyan; other nodes dim; graph zooms/pans without overlapping. |
@@ -289,7 +289,7 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 
 ### Checklist
 
-- [x] Mobile-first layout (360 px tested: 56 px header, 140 px textarea, `0 / 8000` counter, 52 px primary button, 40 px sample chips, 20 px verdict card with 6 px left border, 28 px verdict word); responsive `max-w-6xl` desktop shell with two-column checker/result grid and 1/2/3-column history grid.
+- [x] Mobile-first layout (360 px tested: 56 px header, 140 px textarea, `0 / 8000` counter, 52 px primary button, 44 px sample chips, 20 px verdict card with 6 px left border, 28 px verdict word); responsive `max-w-6xl` desktop shell with two-column checker/result grid and 1/2/3-column history grid.
 - [x] 8 KB UTF-8 cap, exact over-limit/empty errors, zero-width stripping, input classification, no `dangerouslySetInnerHTML`, no `eval`, no cookies/analytics.
 - [x] Score 0–100, verdict bands 0–24 SAFE / 25–49 SUSPICIOUS / 50–100 DANGEROUS, strong-finding requirement, `DNS-001` alone never DANGEROUS.
 - [x] DNS DoH Cloudflare → Google fallback, 4 s timeout, max 3 domains, honest `ok`/`nxdomain`/unavailable labels; RDAP proxy `/api/rdap` graceful unavailable.

@@ -64,9 +64,9 @@ describe('checker UI', () => {
     );
     expect(document.getElementById('input-count')).toHaveTextContent('0 / 8000');
     expect(screen.getByRole('button', { name: /^Check karein$/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Sample: Fake JazzCash link' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sample: CNIC / SIM SMS' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sample: Safe link' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sample\s+Fake JazzCash link/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sample\s+CNIC \/ SIM SMS/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sample\s+Safe link/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Text saaf karein' })).not.toBeInTheDocument();
   });
 

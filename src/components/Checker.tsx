@@ -241,7 +241,7 @@ export function Checker({
             </div>
           )}
 
-          <div className="no-scrollbar -mx-1 mt-3 flex h-10 items-center gap-2 overflow-x-auto overflow-y-hidden px-1">
+          <div className="no-scrollbar -mx-1 mt-3 flex min-h-[44px] items-center gap-2 overflow-x-auto overflow-y-hidden px-1">
             {SAMPLE_INPUTS.map((sample) => {
               const label = localized(sample.label, lang);
               return (
@@ -250,9 +250,8 @@ export function Checker({
                   type="button"
                   onClick={() => onSample(sample)}
                   disabled={loading}
-                  aria-label={`${ui.sampleBadge}: ${label}`}
                   title={localized(sample.hint, lang)}
-                  className={`focus-ring inline-flex h-10 min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 transition-colors hover:border-accent/40 hover:bg-accent/[0.06] disabled:opacity-50 ${urduClass}`}
+                  className={`focus-ring inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 transition-colors hover:border-accent/40 hover:bg-accent/[0.06] disabled:opacity-50 ${urduClass}`}
                 >
                   <span
                     className={`font-mono text-[9px] uppercase tracking-[0.12em] text-accent ${urdu ? 'font-urdu text-[10px] tracking-normal' : ''}`}
@@ -271,7 +270,6 @@ export function Checker({
             type="button"
             onClick={onDemo}
             disabled={loading}
-            aria-label={`${ui.showDemo} (${ui.simulatedBadge}). ${ui.demoHint}`}
             title={ui.demoHint}
             className={`focus-ring mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#A78BFA]/35 bg-[#A78BFA]/[0.07] px-3 py-2 text-xs font-semibold text-[#A78BFA] transition-colors hover:bg-[#A78BFA]/[0.13] disabled:opacity-50 ${urduClass}`}
           >

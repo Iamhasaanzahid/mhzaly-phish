@@ -31,9 +31,9 @@ export function Header({ lang, onLanguageChange, view, onViewChange, historyCoun
             type="button"
             onClick={() => onViewChange('check')}
             className="focus-ring flex min-h-[44px] min-w-0 items-center rounded-lg text-start"
-            aria-label="MHZALY home"
           >
             <Brand tagline={ui.brandTagline} rtl={lang === 'urdu'} />
+            <span className="sr-only"> home</span>
           </button>
           <LanguageToggle lang={lang} onChange={onLanguageChange} label={ui.langToggleLabel} />
         </div>
