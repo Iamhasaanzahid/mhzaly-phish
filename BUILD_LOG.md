@@ -222,3 +222,7 @@ Dated entry after every working step. Times are the system clock on the build ma
 - `curl -i https://ollama-cloud.mhzaly.workers.dev/` (no auth): HTTP/2 **302** with `location: https://ollama-cloud.mhzaly.workers.dev/login`; no AI output.
 - `POST /api/chat` with harmless ping JSON and no auth: HTTP/2 **401**, `content-type: application/json`, body `{"error":"unauthorized","hint":"Login at https://ollama-cloud.mhzaly.workers.dev/login or send Authorization: Bearer <token>"}`.
 - `GET /api/chat` with no auth: HTTP/2 **401**, same unauthorized JSON. No credentials sent; Worker and secrets not modified. No unauthenticated inference exposure found.
+
+## 2026-12-18 23:43 EST — final checks step 3: submission note for separate AI Worker
+- Added one honest bullet under the AI section of `docs/SUBMISSION.md`: AI explanations are served by the separate Cloudflare Worker `ollama-cloud` which calls Cloudflare Workers AI, and all app code in this repo was built during the buildathon window.
+- Worker creation date checked with `npx wrangler deployments list --name ollama-cloud` (read-only; 10 deployments returned): earliest recorded deployment `2026-12-14T21:14:53.065Z` (version `c932f947-6e03-49fd-921a-263647f506cc` created `2026-12-14T21:14:51.372Z`); recorded as `2026-12-14T21:14:53Z` in the doc. No credentials or author email added to the repo.
