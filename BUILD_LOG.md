@@ -334,3 +334,7 @@ Dated entry after every working step. Times are the system clock on the build ma
 - Added `faysalbank` with verified official domain `faysalbank.com`; official domain SAFE 0, lookalike DANGEROUS 50, earlier faysal-alert message DANGEROUS 50.
 - `job-fee`, `k-electric-bill` and `sim-deactivate` intentionally unchanged (SUSPICIOUS 40/40/30).
 - Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+
+## 2026-12-19 01:09 EST — Final approved pass, Item 5: MIT LICENSE
+- Added standard MIT LICENSE, copyright 2026, holder `mhzaly` (from `git config user.name`). README now links the license.
+- Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
