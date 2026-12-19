@@ -11,12 +11,14 @@ import {
 } from '../../src/lib/ai';
 import {
   callAiProvider,
+  checkGlobalDailyCap,
   checkRequestRateLimit,
   checkSameOrigin,
   errorBody,
   jsonResponse,
   readLimitedBody,
   resolveAskModels,
+  resolveDailyGlobalMax,
   resolveProvider,
   type ExplainEnv,
   type ExplainOptions,
@@ -109,6 +111,16 @@ export async function handleAskRequest(
   const provider = resolveProvider(env, request);
   if (provider === 'none') {
     return jsonResponse(errorBody('ai_disabled', AI_FAILURE_MESSAGE), 503, origin);
+  }
+
+  const daily = checkGlobalDailyCap(now, resolveDailyGlobalMax(env, options.dailyLimitMax));
+  if (!daily.allowed) {
+    return jsonResponse(
+      errorBody('daily_limit_reached', AI_FAILURE_MESSAGE),
+      429,
+      origin,
+      { 'retry-after': String(daily.retryAfterSeconds ?? 60) },
+    );
   }
 
   const timeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;

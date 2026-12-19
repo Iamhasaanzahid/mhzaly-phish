@@ -1,4 +1,5 @@
 import {
+  AI_DAILY_GLOBAL_MAX,
   AI_FAILURE_MESSAGE,
   AI_GATEWAY_FALLBACK_MODEL_DEFAULT,
   AI_GATEWAY_MODEL_DEFAULT,
@@ -7,6 +8,7 @@ import {
   AI_MODEL_DEFAULT,
   AI_RATE_LIMIT_MAX,
   AI_RATE_LIMIT_WINDOW_MS,
+  AI_STATUS_RATE_LIMIT_MAX,
   AI_SYSTEM_PROMPT,
   AI_TIMEOUT_MS,
   buildAiUserPrompt,
@@ -33,6 +35,8 @@ export interface ExplainEnv {
   AI_GATEWAY_QA_FALLBACK_MODEL?: string;
   OLLAMA_URL?: string;
   OLLAMA_MODEL?: string;
+  /** Optional override for the best-effort daily global AI cap (default 500). */
+  AI_DAILY_GLOBAL_MAX?: string;
 }
 
 interface PagesContext {
@@ -45,6 +49,7 @@ export interface ExplainOptions {
   timeoutMs?: number;
   rateLimitMax?: number;
   rateLimitWindowMs?: number;
+  dailyLimitMax?: number;
   fetcher?: typeof fetch;
 }
 
@@ -118,8 +123,16 @@ export function isAiEnabled(env: ExplainEnv | undefined, request?: Request): boo
 
 const rateBuckets = new Map<string, number[]>();
 
+interface DailyCapState {
+  day: string;
+  count: number;
+}
+
+let dailyCapState: DailyCapState = { day: '', count: 0 };
+
 export function resetExplainRateLimitForTests(): void {
   rateBuckets.clear();
+  dailyCapState = { day: '', count: 0 };
 }
 
 function checkRateLimit(
@@ -156,6 +169,69 @@ export function checkRequestRateLimit(
   windowMs: number = AI_RATE_LIMIT_WINDOW_MS,
 ): { allowed: boolean; retryAfterSeconds?: number } {
   return checkRateLimit(clientKey(request), now, max, windowMs);
+}
+
+/** Separate per-IP limiter for the cheap GET /api/ai-status endpoint. */
+export function checkAiStatusRateLimit(
+  request: Request,
+  now: number,
+  max: number = AI_STATUS_RATE_LIMIT_MAX,
+  windowMs: number = AI_RATE_LIMIT_WINDOW_MS,
+): { allowed: boolean; retryAfterSeconds?: number } {
+  return checkRateLimit(`ai-status:${clientKey(request)}`, now, max, windowMs);
+}
+
+function utcDayKey(now: number): string {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
+function secondsUntilNextUtcDay(now: number): number {
+  const date = new Date(now);
+  const nextMidnight = Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate() + 1,
+    0,
+    0,
+    0,
+    0,
+  );
+  return Math.max(1, Math.ceil((nextMidnight - now) / 1000));
+}
+
+/**
+ * Best-effort global daily cap shared by /api/explain and /api/ask within a
+ * warm isolate. Resets at UTC midnight. The hard account-wide spend guard
+ * belongs in Cloudflare AI Gateway / Workers AI limits.
+ */
+export function checkGlobalDailyCap(
+  now: number,
+  max: number = AI_DAILY_GLOBAL_MAX,
+): { allowed: boolean; retryAfterSeconds?: number } {
+  const day = utcDayKey(now);
+  if (dailyCapState.day !== day) dailyCapState = { day, count: 0 };
+  const limit =
+    Number.isFinite(max) && max >= 0 ? Math.floor(max) : AI_DAILY_GLOBAL_MAX;
+  if (dailyCapState.count >= limit) {
+    return { allowed: false, retryAfterSeconds: secondsUntilNextUtcDay(now) };
+  }
+  dailyCapState.count += 1;
+  return { allowed: true };
+}
+
+export function resolveDailyGlobalMax(
+  env: ExplainEnv | undefined,
+  override?: number,
+): number {
+  if (typeof override === 'number' && Number.isFinite(override) && override >= 0) {
+    return Math.floor(override);
+  }
+  const raw = env?.AI_DAILY_GLOBAL_MAX;
+  if (typeof raw === 'string' && raw.trim()) {
+    const parsed = Number(raw.trim());
+    if (Number.isFinite(parsed) && parsed >= 0) return Math.floor(parsed);
+  }
+  return AI_DAILY_GLOBAL_MAX;
 }
 
 const BASE_HEADERS: Record<string, string> = {
@@ -540,6 +616,16 @@ export async function handleExplainRequest(
   const provider = resolveProvider(env, request);
   if (provider === 'none') {
     return jsonResponse(errorBody('ai_disabled', AI_FAILURE_MESSAGE), 503, origin);
+  }
+
+  const daily = checkGlobalDailyCap(now, resolveDailyGlobalMax(env, options.dailyLimitMax));
+  if (!daily.allowed) {
+    return jsonResponse(
+      errorBody('daily_limit_reached', AI_FAILURE_MESSAGE),
+      429,
+      origin,
+      { 'retry-after': String(daily.retryAfterSeconds ?? 60) },
+    );
   }
 
   const timeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;

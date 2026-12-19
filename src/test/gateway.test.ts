@@ -7,9 +7,11 @@ import {
   resolveProvider,
   type ExplainEnv,
 } from '../../functions/api/explain';
-import { onRequestGet as aiStatusGet } from '../../functions/api/ai-status';
+import { handleStatus as aiStatusHandle, onRequestGet as aiStatusGet } from '../../functions/api/ai-status';
+import { handleAskRequest } from '../../functions/api/ask';
 import {
   AI_FAILURE_MESSAGE,
+  AI_MAX_BODY_BYTES,
   AI_GATEWAY_FALLBACK_MODEL_DEFAULT,
   AI_GATEWAY_MODEL_DEFAULT,
   AI_GATEWAY_QA_FALLBACK_MODEL_DEFAULT,
@@ -94,6 +96,65 @@ describe('Ollama gateway provider', () => {
       env: gatewayEnv({ AI_GATEWAY_TOKEN: undefined }),
     });
     expect(await missing.json()).toEqual({ enabled: false });
+  });
+
+  it('caps /api/ai-status at 4 KB and rate-limits per IP', async () => {
+    resetExplainRateLimitForTests();
+    const opts = { now: 1_000, rateLimitMax: 2, rateLimitWindowMs: 60_000 };
+    const make = (request: Request) => aiStatusHandle({ request, env: gatewayEnv() }, opts);
+    expect((await make(new Request('https://mhzaly-phish.pages.dev/api/ai-status'))).status).toBe(200);
+    expect((await make(new Request('https://mhzaly-phish.pages.dev/api/ai-status'))).status).toBe(200);
+    const limited = await make(new Request('https://mhzaly-phish.pages.dev/api/ai-status'));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('retry-after')).toBeTruthy();
+    expect(await limited.json()).toMatchObject({ code: 'rate_limited', error: AI_FAILURE_MESSAGE });
+
+    resetExplainRateLimitForTests();
+    const huge = await make(
+      new Request('https://mhzaly-phish.pages.dev/api/ai-status', {
+        method: 'POST',
+        body: 'x'.repeat(AI_MAX_BODY_BYTES + 1),
+      }),
+    );
+    expect(huge.status).toBe(413);
+    expect(await huge.json()).toMatchObject({ code: 'payload_too_large' });
+    const after = await make(new Request('https://mhzaly-phish.pages.dev/api/ai-status'));
+    expect(after.status).toBe(200);
+    expect(await after.json()).toEqual({ enabled: true });
+  });
+
+  it('enforces a shared daily global AI cap and resets at UTC midnight', async () => {
+    resetExplainRateLimitForTests();
+    const now = Date.parse('2026-12-18T12:00:00Z');
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      gatewayResponse('Theek hai, ehtiyat karein.'),
+    );
+    const opts = { now, dailyLimitMax: 1, fetcher: fetcher as unknown as typeof fetch };
+    const first = await handleExplainRequest(postRequest(validPayload()), gatewayEnv(), opts);
+    expect(first.status).toBe(200);
+    const capped = await handleAskRequest(
+      new Request('https://mhzaly-phish.pages.dev/api/ask', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...validPayload(), question: 'Ab main kya karun?' }),
+      }),
+      gatewayEnv(),
+      opts,
+    );
+    expect(capped.status).toBe(429);
+    expect(capped.headers.get('retry-after')).toBeTruthy();
+    expect(await capped.json()).toMatchObject({
+      status: 'error',
+      code: 'daily_limit_reached',
+      error: AI_FAILURE_MESSAGE,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    const nextDay = await handleExplainRequest(postRequest(validPayload()), gatewayEnv(), {
+      ...opts,
+      now: now + 86_400_000,
+    });
+    expect(nextDay.status).toBe(200);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it('calls the gateway server-side with bearer auth, model and untrusted findings data', async () => {

@@ -23,6 +23,10 @@ export const AI_MAX_ANSWER_CHARS = 600;
 export const AI_TIMEOUT_MS = 8000;
 export const AI_RATE_LIMIT_MAX = 10;
 export const AI_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+/** Per-IP budget for the cheap GET /api/ai-status endpoint. */
+export const AI_STATUS_RATE_LIMIT_MAX = 60;
+/** Best-effort daily global cap across /api/explain and /api/ask per warm isolate. */
+export const AI_DAILY_GLOBAL_MAX = 500;
 
 /**
  * Cloudflare's current documented example multilingual instruct model, run with

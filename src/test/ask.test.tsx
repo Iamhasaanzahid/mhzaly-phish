@@ -116,6 +116,11 @@ describe('Follow-up Q&A endpoint /api/ask', () => {
         .status,
     ).toBe(400);
     expect((await handleAskRequest(askRequest(null, { raw: '{bad json' }), env)).status).toBe(400);
+    const tooLarge = await handleAskRequest(
+      askRequest(null, { raw: JSON.stringify({ ...validAsk(), pad: 'x'.repeat(5000) }) }),
+      env,
+    );
+    expect(tooLarge.status).toBe(413);
 
     const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       gatewayResponse('Theek hai, ab link mat kholen.'),
