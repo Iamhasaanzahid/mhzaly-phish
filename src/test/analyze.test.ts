@@ -137,7 +137,7 @@ describe('live-check degradation', () => {
     expect(result.score).toBeGreaterThanOrEqual(50); // structural rules still stand on their own
   });
 
-  it('shows RDAP unavailable without firing DOM-005', async () => {
+  it('does not fire DOM-005 when the mocked RDAP response is unavailable', async () => {
     const result = await analyzeInput(
       'https://fresh-example.com/',
       mockOptions({ lookupRdap: async (domain) => ({ domain, status: 'unavailable', error: 'RDAP timeout' }) }),

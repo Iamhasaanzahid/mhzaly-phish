@@ -215,7 +215,7 @@ describe('domain rules', () => {
     }
   });
 
-  it('DOM-005 fires only for RDAP age under 30 days and only when RDAP is available', async () => {
+  it('DOM-005 fires only for a mocked RDAP response with age under 30 days and status ok', async () => {
     const fresh = await analyzeInput(
       'https://fresh-example.com/',
       mockOptions({ rdap: { 'fresh-example.com': rdapAge('fresh-example.com', 5) } }),

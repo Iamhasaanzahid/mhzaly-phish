@@ -230,7 +230,7 @@ const RULES: Record<Language, RuleRef[]> = {
     { ruleId: 'DOM-002', points: '+15', text: 'High-entropy (random) domain naam' },
     { ruleId: 'DOM-003', points: '+10', text: 'Bohot zyada subdomain levels (4+)' },
     { ruleId: 'DOM-004', points: '+10', text: 'Mashkook TLD (.xyz, .top, …) — .pk par kabhi nahi' },
-    { ruleId: 'DOM-005', points: '+20', text: 'RDAP: domain 30 din se naya (live)' },
+    { ruleId: 'DOM-005', points: '+20', text: 'RDAP: domain 30 din se naya (best effort, may be unavailable)' },
     { ruleId: 'URL-001', points: '+15', text: 'URL mein credentials ya raw-IP host' },
     { ruleId: 'DNS-001', points: '+10', text: 'Live DoH: domain resolve nahi hota (NXDOMAIN)' },
     { ruleId: 'DNS-002', points: '+10', text: 'Lookalike par MX/SPF/DMARC nahi (live)' },
@@ -246,7 +246,7 @@ const RULES: Record<Language, RuleRef[]> = {
     { ruleId: 'DOM-002', points: '+15', text: 'High-entropy (random) domain name' },
     { ruleId: 'DOM-003', points: '+10', text: 'Excessive subdomain depth (4+)' },
     { ruleId: 'DOM-004', points: '+10', text: 'Suspicious TLD (.xyz, .top, …) — never .pk' },
-    { ruleId: 'DOM-005', points: '+20', text: 'RDAP: domain younger than 30 days (live)' },
+    { ruleId: 'DOM-005', points: '+20', text: 'RDAP: domain younger than 30 days (best effort, may be unavailable)' },
     { ruleId: 'URL-001', points: '+15', text: 'Credentials in URL or raw-IP host' },
     { ruleId: 'DNS-001', points: '+10', text: 'Live DoH: domain does not resolve (NXDOMAIN)' },
     { ruleId: 'DNS-002', points: '+10', text: 'Lookalike has no MX/SPF/DMARC (live)' },
@@ -262,7 +262,7 @@ const RULES: Record<Language, RuleRef[]> = {
     { ruleId: 'DOM-002', points: '+15', text: 'بے ترتیب (ہائی اینٹروپی) ڈومین نام' },
     { ruleId: 'DOM-003', points: '+10', text: 'ضرورت سے زیادہ سب ڈومین لیولز (4+)' },
     { ruleId: 'DOM-004', points: '+10', text: 'مشکوک TLD (.xyz، .top، …) — .pk پر کبھی نہیں' },
-    { ruleId: 'DOM-005', points: '+20', text: 'RDAP: ڈومین 30 دن سے نیا (لائیو)' },
+    { ruleId: 'DOM-005', points: '+20', text: 'RDAP: ڈومین 30 دن سے نیا (best effort, may be unavailable)' },
     { ruleId: 'URL-001', points: '+15', text: 'URL میں اسناد یا خام IP ہوسٹ' },
     { ruleId: 'DNS-001', points: '+10', text: 'لائیو DoH: ڈومین حل نہیں ہوتا (NXDOMAIN)' },
     { ruleId: 'DNS-002', points: '+10', text: 'نقل پر MX/SPF/DMARC نہیں (لائیو)' },
@@ -442,13 +442,13 @@ export const UI: Record<Language, UiStrings> = {
     aboutHowTitle: 'How it works',
     aboutHow: [
       'Deterministic rules run fully in your browser: brand lookalikes, Pakistani lure language, OTP/PIN/CNIC requests, shorteners, punycode, random domains, subdomain depth, suspicious TLDs and URL credentials.',
-      'Live signals are limited: at most 3 domains are sent to public DNS-over-HTTPS (Cloudflare, falling back to Google) and RDAP (for domain age). Each lookup has a 4 second timeout.',
+      'Live signals are limited: at most 3 domains are sent to public DNS-over-HTTPS (Cloudflare, falling back to Google), and to RDAP for domain age using the IANA bootstrap list and the registry’s own RDAP service (best effort, may be unavailable). Each lookup has a 4 second timeout.',
       'Every finding carries points, exact evidence and a provenance tag: LIVE SIGNAL, RULE MATCH or SIMULATED. If a live lookup fails, MHZALY says “check unavailable” and never guesses.',
       'The score is clamped to 0–100: 0–24 SAFE, 25–49 SUSPICIOUS, 50–100 DANGEROUS. Zero-point observations (DNS-000, DNS-ERR, SAFE-001, SAFE-002) keep the reason list honest.',
     ],
     aboutRealTitle: 'Real signals vs heuristics',
     aboutRealBody:
-      'Live DNS and RDAP results are real, checkable signals. Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
+      'Live DNS results and RDAP registration age (when available) are real, checkable signals. RDAP is best effort and may be unavailable (for example .pk has no RDAP service in the IANA bootstrap list). Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody:
       'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, a structured summary (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) is sent to Cloudflare AI. The full message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
@@ -643,13 +643,13 @@ export const UI: Record<Language, UiStrings> = {
     aboutHowTitle: 'How it works',
     aboutHow: [
       'Deterministic rules run fully in your browser: brand lookalikes, Pakistani lure language, OTP/PIN/CNIC requests, shorteners, punycode, random domains, subdomain depth, suspicious TLDs and URL credentials.',
-      'Live signals are limited: at most 3 domains are sent to public DNS-over-HTTPS (Cloudflare, falling back to Google) and RDAP (for domain age). Each lookup has a 4 second timeout.',
+      'Live signals are limited: at most 3 domains are sent to public DNS-over-HTTPS (Cloudflare, falling back to Google), and to RDAP for domain age using the IANA bootstrap list and the registry’s own RDAP service (best effort, may be unavailable). Each lookup has a 4 second timeout.',
       'Every finding carries points, exact evidence and a provenance tag: LIVE SIGNAL, RULE MATCH or SIMULATED. If a live lookup fails, MHZALY says “check unavailable” and never guesses.',
       'The score is clamped to 0–100: 0–24 SAFE, 25–49 SUSPICIOUS, 50–100 DANGEROUS. Zero-point observations (DNS-000, DNS-ERR, SAFE-001, SAFE-002) keep the reason list honest.',
     ],
     aboutRealTitle: 'Real signals vs heuristics',
     aboutRealBody:
-      'Live DNS and RDAP results are real, checkable signals. Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
+      'Live DNS results and RDAP registration age (when available) are real, checkable signals. RDAP is best effort and may be unavailable (for example .pk has no RDAP service in the IANA bootstrap list). Language detection, brand similarity and domain shape are heuristics: they are designed to catch common Pakistani phishing patterns and can produce false positives and false negatives.',
     aboutPrivacyTitle: 'Privacy',
     aboutPrivacyBody:
       'Your text is analysed in your browser and never uploaded. Only domain names leave the device, to public DNS resolvers and our same-origin RDAP proxy. Optional AI explanation is off by default: only if you tap “AI se samjhayein”, a structured summary (verdict, score, ruleIds, short titles, matched evidence snippets of max 200 characters, max 8 findings, defanged indicators) is sent to Cloudflare AI. The full message and history are never sent, and AI output never changes the score or verdict. There is no login, no analytics and no server-side text storage. History and language preference stay in this browser’s localStorage and can be cleared any time.',
@@ -842,13 +842,13 @@ export const UI: Record<Language, UiStrings> = {
     aboutHowTitle: 'یہ کیسے کام کرتا ہے',
     aboutHow: [
       'مقررہ اصول مکمل طور پر آپ کے براؤزر میں چلتے ہیں: برانڈ کی نقل، پاکستانی لالچ کی زبان، OTP/PIN/CNIC کی درخواست، شارٹ لنکس، پنی کوڈ، بے ترتیب ڈومین، سب ڈومین گہرائی، مشکوک TLD اور URL اسناد۔',
-      'لائیو اشارے محدود ہیں: زیادہ سے زیادہ 3 ڈومین نام عوامی DNS-over-HTTPS (Cloudflare، پھر Google) اور RDAP (ڈومین کی عمر) کو بھیجے جاتے ہیں۔ ہر تلاش کا ٹائم آؤٹ 4 سیکنڈ ہے۔',
+      'لائیو اشارے محدود ہیں: زیادہ سے زیادہ 3 ڈومین نام عوامی DNS-over-HTTPS (Cloudflare، پھر Google) کو، اور ڈومین کی عمر کے لیے RDAP کو IANA bootstrap فہرست اور رجسٹری کی اپنی RDAP سروس کے ذریعے بھیجے جاتے ہیں (RDAP: best effort, may be unavailable)۔ ہر تلاش کا ٹائم آؤٹ 4 سیکنڈ ہے۔',
       'ہر نتیجے کے ساتھ پوائنٹس، ٹھیک شواہد اور ماخذ کا لیبل ہوتا ہے: LIVE SIGNAL، RULE MATCH یا SIMULATED۔ لائیو تلاش ناکام ہو تو MHZALY «چیک دستیاب نہیں» کہتا ہے اور اندازہ نہیں لگاتا۔',
       'اسکور 0–100 پر محدود ہے: 0–24 محفوظ، 25–49 مشکوک، 50–100 خطرناک۔ صفر پوائنٹ کے مشاہدے (DNS-000، DNS-ERR، SAFE-001، SAFE-002) وجوہات کی فہرست کو ایماندار رکھتے ہیں۔',
     ],
     aboutRealTitle: 'اصلی اشارے بمقابلہ اندازے',
     aboutRealBody:
-      'لائیو DNS اور RDAP نتائج اصلی اور قابلِ جانچ اشارے ہیں۔ زبان کی شناخت، برانڈ کی مماثلت اور ڈومین کی بناوٹ اندازے ہیں: یہ عام پاکستانی فشنگ طریقوں کو پکڑنے کے لیے بنائے گئے ہیں اور غلط مثبت یا غلط منفی نتائج دے سکتے ہیں۔',
+      'لائیو DNS نتائج اور RDAP رجسٹریشن عمر (جب دستیاب ہو) اصلی اور قابلِ جانچ اشارے ہیں۔ RDAP بہترین کوشش ہے اور دستیاب نہ ہو سکتا ہے (مثلاً .pk کے لیے IANA bootstrap فہرست میں RDAP سروس نہیں ہے)۔ زبان کی شناخت، برانڈ کی مماثلت اور ڈومین کی بناوٹ اندازے ہیں: یہ عام پاکستانی فشنگ طریقوں کو پکڑنے کے لیے بنائے گئے ہیں اور غلط مثبت یا غلط منفی نتائج دے سکتے ہیں۔',
     aboutPrivacyTitle: 'رازداری',
     aboutPrivacyBody:
       'آپ کا متن آپ کے براؤزر میں تجزیہ ہوتا ہے اور کبھی اپ لوڈ نہیں ہوتا۔ صرف ڈومین نام عوامی DNS ریزولورز اور ہمارے RDAP پراکسی کو جاتے ہیں۔ AI کی سہولت بطور ڈیفالٹ بند ہے: صرف «AI se samjhayein» دبانے پر verdict، score، ruleIds، مختصر titles، زیادہ سے زیادہ 200 حروف کے matched evidence snippets، زیادہ سے زیادہ 8 findings اور defanged indicators کا خلاصہ Cloudflare AI کو بھیجا جاتا ہے۔ پورا پیغام اور ہسٹری کبھی نہیں بھیجے جاتے، اور AI کا جواب score یا verdict تبدیل نہیں کرتا۔ کوئی لاگ اِن، کوئی اینالیٹکس اور سرور پر متن کا کوئی ذخیرہ نہیں۔ ہسٹری اور زبان کی ترجیح اسی براؤزر کے localStorage میں رہتی ہے اور کبھی بھی صاف کی جا سکتی ہے۔',

@@ -13,8 +13,10 @@ interface RdapApiResponse {
 
 /**
  * Ask our own Pages Function (/api/rdap) for registration data. The Function
- * proxies rdap.org with a 4000 ms timeout (browsers cannot call rdap.org
- * directly because of CORS on most RDAP servers).
+ * resolves the domain's registry RDAP service via the IANA bootstrap list and
+ * requests {base}domain/{domain} with a 4000 ms timeout (browsers cannot call
+ * registry RDAP servers directly because of CORS). RDAP is best effort and
+ * may be unavailable, for example for TLDs with no RDAP service.
  *
  * If the function is missing (local vite dev, static preview), the request
  * fails gracefully and no DOM-005 rule is allowed to fire.

@@ -24,7 +24,7 @@ export function AboutView({ lang, ui }: { lang: Language; ui: UiStrings }) {
 
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/[0.06] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-accent">
-            <RadarIcon size={12} /> Live DNS + RDAP
+            <RadarIcon size={12} /> Live DNS · RDAP: best effort, may be unavailable
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.12em] text-mist">
             <TerminalIcon size={12} /> Deterministic rules

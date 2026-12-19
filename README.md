@@ -5,6 +5,7 @@
 Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank and NADRA messages are the everyday attack.
 
 - **Live:** https://mhzaly-phish.pages.dev
+- **RDAP:** best effort, may be unavailable (looks up the domain's registry service using the IANA bootstrap list; TLDs without an RDAP service, including `.pk`, return unavailable)
 - **Pages project:** `mhzaly-phish`
 - **Built for Banao Express**
 - **No login. No analytics. No server-side text storage.**
@@ -30,7 +31,7 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
    - `URL-001` embedded URL credentials or raw-IP host
 4. Live checks run for at most **3 domains**:
    - DNS-over-HTTPS to `cloudflare-dns.com/dns-query`, fallback `dns.google/resolve`, 4 s timeout (`DNS-001` NXDOMAIN; `DNS-002` resolving brand-lookalike domain with no MX, SPF or DMARC)
-   - RDAP domain age through the same-origin `/api/rdap` Pages Function, 4 s timeout (`DOM-005` under 30 days)
+   - RDAP domain age (best effort, may be unavailable) through the same-origin `/api/rdap` Pages Function: fetches the IANA RDAP bootstrap list (`https://data.iana.org/rdap/dns.json`) with a 10-minute cache, picks the service URL for the TLD, and requests `{base}domain/{domain}` with a fixed User-Agent, no redirects to private hosts and a 4 s timeout (`DOM-005` under 30 days). If a TLD has no RDAP service (for example `.pk`), it returns unavailable and never guesses.
    - If a lookup fails or times out, MHZALY says **check unavailable** and never guesses.
 5. `COR-001` adds +10 when positive-point findings span ≥ 2 distinct scoring categories. The score is clamped to 0–100:
    - **0–24 SAFE** · **25–49 SUSPICIOUS** · **50–100 DANGEROUS**
@@ -38,7 +39,7 @@ Built mobile-first (360 px tested) for Pakistan: fake JazzCash, Easypaisa, bank 
 
 Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 
-- `LIVE SIGNAL` — came from a live DNS / RDAP lookup (`#00F0FF`)
+- `LIVE SIGNAL` — came from a live DNS lookup, or RDAP registration age when available (`#00F0FF`)
 - `RULE MATCH` — deterministic rule, computed locally (`#F59E0B`)
 - `SIMULATED` — scripted demo only (`#A78BFA`)
 
@@ -54,7 +55,7 @@ Every finding carries a rule ID, points, exact evidence, and a provenance tag:
 ## What Tier 3 adds
 
 - **Evidence graph** (`src/lib/graph.ts`, `src/components/EvidenceGraph.tsx`): four fixed SVG columns — Input → Rules → Live signals → Verdict. Node rectangles never overlap and stay inside the viewBox; edges always move forward in column order. Clicking a node (or pressing Enter/Space) highlights its full path (ancestors + descendants) and dims the rest; verdict/input highlight everything. Zoom buttons (44 px, 60–200% clamped), reset, and pointer drag-to-pan. Node text is defanged and clipped so long URLs cannot overflow.
-- **Markdown report** (`src/lib/report.ts`): "Copy Markdown report" in the evidence panel. Contains verdict, score, headline, reasons, "Kya karein", full rule ledger, DNS, RDAP, indicators and footer. Every URL/domain/IP/indicator/evidence snippet is defanged, angle brackets are neutralised, and every non-empty line starts with a provenance tag: `[LIVE SIGNAL]`, `[RULE MATCH]` or `[SIMULATED]`. A simulated demo report tags every line `[SIMULATED]`.
+- **Markdown report** (`src/lib/report.ts`): "Copy Markdown report" in the evidence panel. Contains verdict, score, headline, reasons, "Kya karein", full rule ledger, DNS, RDAP (best effort), indicators and footer. Every URL/domain/IP/indicator/evidence snippet is defanged, angle brackets are neutralised, and every non-empty line starts with a provenance tag: `[LIVE SIGNAL]`, `[RULE MATCH]` or `[SIMULATED]`. A simulated demo report tags every line `[SIMULATED]`.
 - **"Show me a trap" simulated demo**: fully offline and deterministic (`DEMO_OPTIONS` injects scripted DNS/RDAP and marks every finding/result `SIMULATED` in purple). Verdict: DANGEROUS 80 via `PK-001`, `PK-002`, `DNS-001`, `COR-001`.
 - **Live deployment**: https://mhzaly-phish.pages.dev
 
@@ -137,7 +138,7 @@ This is a heuristic checker, not a guarantee. It combines verifiable live signal
 | `DOM-002` | Unbroken host label token ≥ 12 characters with Shannon entropy ≥ 3.8 (best per host) | +15 |
 | `DOM-003` | Subdomain depth ≥ 4 labels | +10 |
 | `DOM-004` | Suspicious TLD in the documented list (never `.pk` family) | +10 |
-| `DOM-005` | RDAP registration age under 30 days (live) | +20 |
+| `DOM-005` | RDAP registration age under 30 days (best effort, may be unavailable; unit/fixture tests mock the RDAP response) | +20 |
 | `URL-001` | Embedded URL credentials or a raw-IP host (one finding per distinct credential/raw-IP item) | +15 each |
 | `DNS-001` | NXDOMAIN from live DoH A lookup | +10 |
 | `DNS-002` | Resolving brand-lookalike domain with no MX, SPF or DMARC records (live) | +10 |
@@ -272,7 +273,7 @@ Mobile check: performed manually by the author on a real Android phone (Brave br
 ### Limitations and honest notes
 
 - **Lighthouse not run in this environment.** The paired browser/extension is offline and Lighthouse was not available for this pass; live verification used headless Chrome over CDP (360×640 and 360×400, offline/reduced-motion/contrast checks) plus curl header checks and the full Vitest/build/PWA/fixture suites.
-- **RDAP upstream 403.** `/api/rdap` is live and returns HTTP 200, but `rdap.org` currently responds 403 from Cloudflare egress, so production returns `{"status":"unavailable","error":"RDAP upstream HTTP 403"}`. The UI/proxy report "check unavailable" and never infer a domain age; `DOM-005` is proven with mocked RDAP tests and will work automatically if upstream access recovers.
+- **RDAP is best effort, may be unavailable.** `/api/rdap` queries the domain's registry RDAP service directly using the IANA RDAP bootstrap list (`https://data.iana.org/rdap/dns.json`, cached 10 minutes), sending `{base}domain/{domain}` with a fixed User-Agent, manual redirects blocked for private hosts and a 4 s timeout. TLDs with no RDAP service in the bootstrap list (including `.pk`) return `{"status":"unavailable","error":"No RDAP service for .pk"}`. Registry errors/timeouts also return unavailable; the UI shows “check unavailable” and never guesses a domain age. `DOM-005` unit/fixture tests use a **mocked RDAP response** (not a live lookup).
 - **Heuristics are not a guarantee.** A SAFE verdict is not proof a message is harmless and DANGEROUS is not legal proof of fraud; false positives/negatives are possible. Never share OTP, PIN, CNIC or card numbers; verify via official channels.
-- **Live checks use reserved/mock domains in tests.** Production DNS/RDAP behavior depends on the network and upstream resolvers; offline and failure paths are explicitly labelled "check unavailable".
+- **Live checks use reserved/mock domains in tests, and `DOM-005` RDAP responses are mocked in unit/fixture tests.** Production DNS/RDAP behavior depends on the network, registry RDAP services and IANA bootstrap availability; offline and failure paths are explicitly labelled "check unavailable".
 - **AI explanation and follow-up Q&A are optional and not a guarantee.** They only explain the deterministic findings in simpler words, are clearly labelled `AI-GENERATED`, and can fail or be rate-limited (showing `AI abhi available nahi, baaqi check theek hai`). The verdict and score never depend on them. Production calls the deployed private `ollama-cloud` gateway server-side with the `AI_GATEWAY_TOKEN` Pages secret (gateway runs on Cloudflare Workers AI); upstream availability/quota and the gateway deployment determine model uptime. Development Ollama is local-only and never active in production. Model output is sanitized plain text capped at 600 chars.
