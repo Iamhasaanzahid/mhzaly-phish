@@ -56,7 +56,7 @@ MHZALY is a mobile-first phishing checker built for Pakistan that turns a pasted
 
 - **Buildathon window start:** Thu 17 Dec 2026, 22:00 PKT (`2026-12-17T17:00:00Z`).
 - **First commit:** `692a03a` at **2026-12-18 19:19 PKT** (`2026-12-18T09:19:04-05:00`) — Tier 1: core phishing checker (rules, live DNS, verdict and evidence UI).
-- **Latest release tag:** `v1.6` on `9bcfcf3` — deployed live. Current HEAD is `a7ef28a` (docs-only commits after the tag).
+- **Latest release tag:** `v1.6.1` on `05a7332` — deployed live. Later commits on `main` are docs-only (provenance/axe verification notes) and do not change the deployed build.
 - **How the history is organised:** feature work is in named commits. A 5-minute auto-push timer also creates small `auto-sync` backup commits; those are just cloud backups, not features.
 
 ### Tags
@@ -73,6 +73,7 @@ MHZALY is a mobile-first phishing checker built for Pakistan that turns a pasted
 | `v1.4` | 2026-12-19 09:03 | `12b2d39` | Accuracy pass: RDAP honesty, feature status, AI privacy, abuse limits |
 | `v1.5` | 2026-12-19 10:09 | `7edb6da` | Final release pass: lazy-loaded chunks, 69.07 kB gzip, Lighthouse, public repo |
 | `v1.6` | 2026-12-19 11:12 | `9bcfcf3` | Accessibility, sanitizer, truthful DOM-005, scam gaps, license, submission docs |
+| `v1.6.1` | 2026-12-19 15:18 | `05a7332` | Demo provenance fix, axe label/hit-area fixes, docs honesty, redeploy |
 
 ### Selected commits (feature work)
 
@@ -94,6 +95,8 @@ MHZALY is a mobile-first phishing checker built for Pakistan that turns a pasted
 
 ## 60-second demo script for judges
 
+The built-in **“Show me a trap”** button is a **fully SIMULATED** demo: it is offline and deterministic, injects scripted DNS/RDAP through `DEMO_OPTIONS`, marks every finding and the result `SIMULATED` in purple, shows `0 live` in the evidence panel and places no `LIVE SIGNAL` nodes in the evidence graph. The sample-chip checks below are real deterministic checks, not part of the simulated demo.
+
 | Time | Action | What to point out |
 | --- | --- | --- |
 | 0:00 | Open https://mhzaly-phish.pages.dev (mobile width 360/390 px works; desktop layout also supported) | Mobile-first checker; no login; plain-text input only. |
@@ -109,15 +112,17 @@ MHZALY is a mobile-first phishing checker built for Pakistan that turns a pasted
 - `npx tsc --noEmit` — clean, no type errors.
 - `npx vitest run` — **241 tests across 22 test files passed** (`classify`, `rules`, `dns`, `analyze`, `fixtures`, `edge`, `rdap`, `tier2`, `tier3`, `ui`, `errorBoundary`, `evidenceGraph`, `upgrade1`–`upgrade6`, `stepH`, `gateway`, `ask`, `desktop`) — 22 files total.
 - Fixture audit (`npx vite-node scripts/fixture-audit.ts`) — **31 checks, 31 PASS, 0 FAIL**: 19 fixtures in `tests/fixtures.ts` plus 12 baseline/false-positive guard checks (5 baseline domains, 2 benign domains, 5 `.pk`-family checks).
-- `npm run build` — **initial JS 69.07 kB gzip** (`index-CZ5iZZ4o.js` **23.81 kB gzip** + React `react-cxkclgJA.js` **45.26 kB gzip**; budget ≤ 250 kB, down from 91.19 kB gzip before the final performance pass). Lazy chunks: `analyze` **16.84**, `EvidencePanel` **7.26**, `ShareModal` **5.47**, `ResultCard` **4.20**, `AiExplain` **2.56**, `HistoryView` **1.73**, `copy` **1.60**, `AboutView` **1.13**, `ai` **1.35 kB gzip**; CSS **7.22 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2941 bytes** (`mhzaly-shell-f91ae134a5f1`, 20 precache URLs; `build-sw.mjs` logs 2939 characters).
+- `npm run build` — **initial JS 69.07 kB gzip** (`index-DGiYSzx3.js` **23.81 kB gzip** + React `react-cxkclgJA.js` **45.26 kB gzip**; budget ≤ 250 kB, down from 91.19 kB gzip before the final performance pass). Lazy chunks: `analyze` **16.84**, `EvidencePanel` **7.26**, `ShareModal` **5.47**, `ResultCard` **4.20**, `AiExplain` **2.56**, `HistoryView` **1.73**, `copy` **1.60**, `AboutView` **1.13**, `ai` **1.35 kB gzip**; CSS **7.22 kB gzip**; `dist/index.html` **0.78 kB gzip**; generated `dist/sw.js` **2941 bytes** (`mhzaly-shell-a5616836f5d1`, 20 precache URLs; `build-sw.mjs` logs 2939 characters).
 - PWA check (`node scripts/check-pwa.mjs`) — **8 PASS, 0 FAIL**.
-- Live site — https://mhzaly-phish.pages.dev returns **HTTP 200** (serving `index-CZ5iZZ4o.js` + `react-cxkclgJA.js` + `style-Bhjyr5iK.css`, bundle contains `Foran verify karein` sample text and no `Turant verify karein` UI copy); live `/api/ai-status` returns HTTP 200 `{"enabled":true}`; cross-origin `POST /api/explain` with `Origin: https://evil.example` or `Sec-Fetch-Site: cross-site` returns **HTTP 403** `{"status":"error","code":"forbidden_origin","error":"Cross-origin requests are not allowed"}`.
+- Live site — https://mhzaly-phish.pages.dev returns **HTTP 200** (latest deployment `b509a103.mhzaly-phish.pages.dev`, serving `index-DGiYSzx3.js` + `react-cxkclgJA.js` + `style-VHS38k7g.css`, bundle contains `Foran verify karein` sample text and no `Turant verify karein` UI copy); live `/api/ai-status` returns HTTP 200 `{"enabled":true}`; cross-origin `POST /api/explain` with `Origin: https://evil.example` or `Sec-Fetch-Site: cross-site` returns **HTTP 403** `{"status":"error","code":"forbidden_origin","error":"Cross-origin requests are not allowed"}`.
+- Live axe (axe-core, WCAG 2.0/2.1 A/AA, headless Chromium/Brave, 2026-12-19 15:20–15:22 EST): initial page **0 violations** at 360/390/768/1280 px; result + evidence **0 violations** at all four widths. Incomplete `color-contrast` checks (1/2/1/13 nodes) were manually reviewed: computed contrast **6.08–20.04:1**, all pass AA (incomplete only because overlapping/backdrop-blur elements hide the background). Every interactive graph node has a transparent hit area **≥44×44 CSS px**.
 - Live regression matrix (headless Chromium/Brave against https://mhzaly-phish.pages.dev, 16/16 expected, 0 mismatches): `google.com`, `cloudflare.com`, `wikipedia.org`, `jazzcash.com.pk`, `nadra.gov.pk`, `jazzy.com`, `mcbride.com`, `Aaj chai pe milte hain` → **SAFE / 0**; `jazzcash.xyz` → **DANGEROUS / 50**; `jazzcash.net` → **SUSPICIOUS / 30**; `jazzcash-pk.com` → **DANGEROUS / 50**; `jazzcash.com.pk.evil-site.example` → **DANGEROUS / 50**; SIM-block/CNIC-verify message → **DANGEROUS / 80**; free-spelled lottery message → **SUSPICIOUS / 25**; free-spelled 1-lakh-link message → **DANGEROUS / 65**; Urdu-script account-block/CNIC-verify message → **SUSPICIOUS / 30**.
-- Lighthouse mobile (Lighthouse 13.9.1, temporary headless Chromium/Brave, live URL, **2026-12-19 00:03–00:04 EST**, three runs):
-  - `05:03:10Z`: Performance 85, Accessibility 100, Best Practices 100, SEO 91; TBT 558 ms, LCP 993 ms, FCP 993 ms, CLS 0, SI 3,091 ms, TTI 1,879 ms.
-  - `05:03:23Z`: Performance 88, Accessibility 100, Best Practices 100, SEO 91; TBT 462.5 ms, LCP 1,016 ms, FCP 1,016 ms, CLS 0, SI 3,134 ms, TTI 1,672 ms.
-  - `05:03:36Z`: Performance 92, Accessibility 100, Best Practices 100, SEO 91; TBT 311 ms, LCP 945 ms, FCP 945 ms, CLS 0, SI 3,133 ms, TTI 1,588 ms.
-  - **Median: Performance 88 (range 85–92), Accessibility 100, Best Practices 100, SEO 91; FCP 993 ms, LCP 993 ms, TBT 462 ms (range 311–558 ms), CLS 0, Speed Index 3.1 s, TTI 1.7 s.** Baseline before the final performance pass (same tool, 2026-12-18 23:55–23:56 EST, 3 runs): Performance 71 median (range 71–73), Accessibility 100, Best Practices 100, SEO 91, TBT 1,609 ms median (range 1,371–1,710 ms), LCP 971 ms median.
+- Lighthouse mobile (Lighthouse 13.9.1, temporary headless Chromium/Brave, live URL, **2026-12-19 15:21–15:23 EST**, three runs against deployed `v1.6.1`):
+  - `20:21:56Z`: Performance 75, Accessibility 100, Best Practices 100, SEO 91; TBT 1,185.5 ms, LCP 1,089.5 ms, FCP 1,089.5 ms, CLS 0, SI 3,742 ms, TTI 2,711 ms.
+  - `20:22:24Z`: Performance 74, Accessibility 100, Best Practices 100, SEO 91; TBT 1,248.5 ms, LCP 922.3 ms, FCP 922.3 ms, CLS 0, SI 3,608 ms, TTI 2,413 ms.
+  - `20:22:41Z`: Performance 87, Accessibility 100, Best Practices 100, SEO 91; TBT 490 ms, LCP 916.9 ms, FCP 916.9 ms, CLS 0, SI 2,969 ms, TTI 1,953 ms.
+  - **Median: Performance 75 (range 74–87), Accessibility 100, Best Practices 100, SEO 91; FCP 922 ms, LCP 922 ms, TBT 1,186 ms (range 490–1,248.5 ms), CLS 0, Speed Index 3.6 s, TTI 2.4 s.**
+  - **Score history and variance:** Performance **71** (2026-12-18 23:55–23:56 EST, 3-run median, TBT 1,609 ms median, pre-performance-pass baseline) → **88** (2026-12-19 00:03–00:04 EST, 3-run median 85–92, TBT 462 ms) → **89** (2026-12-19 01:14 EST, single Lighthouse 12.8.2 run, Best Practices 96) → **75** (2026-12-19 15:21–15:23 EST, 3-run median 74–87, TBT 1,186 ms, `v1.6.1`). Accessibility 100, Best Practices 100 and SEO 91 stayed stable; Performance and TBT vary with run/network/device conditions.
 
 ## Honest limitations
 
@@ -127,7 +132,7 @@ MHZALY is a mobile-first phishing checker built for Pakistan that turns a pasted
 - **Live DNS/RDAP depends on the environment.** Production DNS uses public DoH resolvers (Cloudflare, fallback Google) and at most 3 domains per check with a 4 s timeout; offline or failed lookups are labelled “Check unavailable”. Tests use reserved/mock domains and mocked DNS/RDAP where applicable.
 - **AI is optional, best effort and not part of the verdict.** AI explanations and Q&A can fail or be rate-limited (showing `AI abhi available nahi, baaqi check theek hai`); upstream availability/quota and the private `ollama-cloud` Worker deployment determine model uptime; output is sanitized plain text capped at 600 chars and never changes the verdict/score. Per-IP budgets (10 requests / 10 min shared for `/api/explain` + `/api/ask`; 60 / 10 min for `/api/ai-status`), 4 KB body caps and the 500 accepted AI calls/day global cap are best-effort in-memory guardrails per warm isolate, not a durable account-wide spend limit. Cloudflare AI Gateway is not in the request path; for a hard cap, enforce it in the private `ollama-cloud` Worker or route its Workers AI calls through AI Gateway / Workers AI limits.
 - **Not built (see feature table):** share target, short link expansion (`URL-003`), URLhaus (`INT-001`), Google Safe Browsing (`INT-002`), QR scan.
-- **Lighthouse mobile scores are 3-run medians (2026-12-19 00:03–00:04 EST, Lighthouse 13.9.1, headless Chromium/Brave against the live URL): Performance 88 (range 85–92), Accessibility 100, Best Practices 100, SEO 91** (median FCP 993 ms, LCP 993 ms, TBT 462 ms range 311–558 ms, CLS 0, Speed Index 3.1 s, TTI 1.7 s). Baseline before the final performance pass was Performance 71 median / TBT 1,609 ms median; scores can vary with network/device conditions and the remaining ~0.5 s TBT is not zero. A later fresh single Lighthouse 12.8.2 mobile run on 2026-12-19 01:14 EST after the final v1.6 fixes scored Performance 89, Accessibility 100, Best Practices 96, SEO 91 (FCP 1.4 s, LCP 1.5 s, TBT 400 ms, CLS 0).
+- **Lighthouse mobile scores are 3-run medians (2026-12-19 15:21–15:23 EST, Lighthouse 13.9.1, headless Chromium/Brave against the live URL, deployed `v1.6.1`): Performance 75 (range 74–87), Accessibility 100, Best Practices 100, SEO 91** (median FCP 922 ms, LCP 922 ms, TBT 1,186 ms range 490–1,248.5 ms, CLS 0, Speed Index 3.6 s, TTI 2.4 s). History: Performance 71 baseline (2026-12-18 23:55–23:56 EST, 3-run median, TBT 1,609 ms) → 88 (2026-12-19 00:03–00:04 EST, 3-run median, TBT 462 ms) → 89 (2026-12-19 01:14 EST, single Lighthouse 12.8.2 run, Best Practices 96) → 75 (2026-12-19 15:21–15:23 EST, 3-run median, TBT 1,186 ms). Accessibility 100, Best Practices 100 and SEO 91 stayed stable; Performance and TBT vary with run/network/device conditions, so medians from different runs are not directly comparable.
 - **No guarantee of future model or registry behavior:** third-party services (Cloudflare, DNS resolvers, IANA bootstrap and registry RDAP endpoints, the separate `ollama-cloud` Worker) can change or be unavailable; the UI is designed to say “check unavailable” rather than guess.
 
 ## License

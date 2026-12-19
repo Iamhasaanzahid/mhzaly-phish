@@ -34,7 +34,7 @@ Verdicts are decided by deterministic rules, not AI. In the browser, MHZALY norm
 
 ## 5. Real vs heuristic vs AI (honest limits)
 
-MHZALY is a heuristic checker, not a guarantee. Its rules are deterministic and its live DNS and RDAP signals are real checks, but they are best-effort: RDAP can be unavailable or unsupported (for example .pk has no RDAP service) and live checks depend on network access. Deterministic language and domain heuristics can produce false positives and false negatives, so treat the verdict as a strong hint alongside common sense. The optional AI explanation only rephrases existing findings in simpler language; it never decides the verdict, score or reasons, and its output is sanitised plain text.
+MHZALY is a heuristic checker, not a guarantee. Its rules are deterministic and its live DNS and RDAP signals are real checks, but they are best-effort: RDAP can be unavailable or unsupported (for example .pk has no RDAP service) and live checks depend on network access. Deterministic language and domain heuristics can produce false positives and false negatives, so treat the verdict as a strong hint alongside common sense. The optional AI explanation only rephrases existing findings in simpler language; it never decides the verdict, score or reasons, and its output is sanitised plain text. The built-in “Show me a trap” demo is fully SIMULATED: scripted offline DNS/RDAP, purple `SIMULATED` tags on every finding and the result, `0 live` in the evidence panel and no `LIVE SIGNAL` graph nodes.
 
 ## 6. Tech stack and architecture
 
@@ -50,8 +50,8 @@ MHZALY is a heuristic checker, not a guarantee. Its rules are deterministic and 
 ## 7. Built during the buildathon
 
 - **First commit:** `692a03a` on 2026-12-18 at 19:19 PKT (stored as 2026-12-18T09:19:04-05:00 in git).
-- **Commits:** 78 commits at the submission commit `7818ccd` (main, public repo `Iamhasaanzahid/mhzaly-phish`); later commits on `main` are docs/JSDoc-only and do not change release `v1.6` (`9bcfcf3`).
-- **Tags:** `tier1`, `tier2`, `tier3`, `v1`, `v1.1`, `v1.2`, `v1.3`, `v1.4`, `v1.5`, `v1.6`; release `v1.6` is deployed live.
+- **Commits:** 88 commits on `main` at release `v1.6.1` (`05a7332`, public repo `Iamhasaanzahid/mhzaly-phish`); 89 commits on `main` after the docs-only verification notes commit; `7818ccd` was the earlier submission commit at 78 commits.
+- **Tags:** `tier1`, `tier2`, `tier3`, `v1`, `v1.1`, `v1.2`, `v1.3`, `v1.4`, `v1.5`, `v1.6`, `v1.6.1`; release `v1.6.1` (`05a7332`) is deployed live.
 - **Honest AI note:** all application code in this repository was written during the buildathon window. AI explanations are served through a separate private Cloudflare Worker created on 2026-12-14 (outside this repo), which routes to Cloudflare Workers AI; the repo contains only the Pages Functions that call it.
 
 ## 8. Challenges and lessons (from BUILD_LOG.md)
@@ -59,7 +59,7 @@ MHZALY is a heuristic checker, not a guarantee. Its rules are deterministic and 
 1. **Domain collision:** `mhzaly.pages.dev` already served an unrelated shop-manager app. We discovered it during Tier 3, restored that app's previous deployment through rollback and moved MHZALY to its own `mhzaly-phish` Pages project, then moved every site, share-card and report reference.
 2. **RDAP upstream HTTP 403:** the original rdap.org proxy returned HTTP 403 from Cloudflare egress, so `DOM-005` could not fire live. We replaced it with direct registry RDAP lookups discovered through the IANA bootstrap list, with safe redirects and timeouts, and the UI now states "unavailable" honestly when a TLD has no RDAP service (for example `.pk`).
 3. **AI model returned no usable text:** an initial model returned a reasoning-only response with `content: null`. We traced the live failure, switched to a documented instruct model with thinking explicitly disabled, and added model fallback handling; AI remains optional and never affects scoring.
-4. **Accessibility and test stability:** axe found `label-content-name-mismatch` on the brand, language, sample and demo buttons and sample chips were 40 px. We removed the mismatching `aria-label`s, raised chips to a 44 px minimum, and raised a flaky 5000 ms evidence-graph test timeout to 15000 ms; live axe now reports 0 violations at 360/390/768/1280 px.
+4. **Accessibility and test stability:** axe found `label-content-name-mismatch` on the brand, language, sample and demo buttons and sample chips were 40 px. We removed the mismatching `aria-label`s, raised chips to a 44 px minimum, and raised a flaky 5000 ms evidence-graph test timeout to 15000 ms. A later pass fixed graph-node accessible names (`aria-labelledby` from visible SVG text), removed the mismatching `.max-w-full` copy-button label, and added transparent graph-node hit areas ≥44×44 CSS px; fresh live axe now reports 0 violations in both the initial and result+evidence states at 360/390/768/1280 px (incomplete `color-contrast` nodes 1/2/1/13 manually reviewed at 6.08–20.04:1, all AA).
 
 ## 9. What is next (only NOT BUILT items in the README feature table)
 
@@ -86,9 +86,9 @@ Word count: 70 / 120
 | PWA checks | **8 PASS / 0 FAIL** | `node scripts/check-pwa.mjs`, 2026-12-19 01:10 EST |
 | Benign sweep | **42 / 42 SAFE (score 0)** — 16 legitimate domains + 26 harmless messages | local check script, 2026-12-19 01:10 EST |
 | Type check | `npx tsc --noEmit` clean | 2026-12-19 01:10 EST |
-| Production build | OK, initial JS **69.07 kB gzip** (`index-CZ5iZZ4o.js` 23.81 kB + React 45.26 kB; budget ≤ 250 kB) | `npm run build`, 2026-12-19 09:36 EST |
-| Lighthouse (live, mobile default) | Performance **89**, Accessibility **100**, Best Practices **96**, SEO **91**; FCP 1.4 s, LCP 1.5 s, TBT 400 ms, CLS 0 | Lighthouse 12.8.2 against https://mhzaly-phish.pages.dev, 2026-12-19 01:14 EST |
-| axe (live, WCAG 2.0/2.1 A/AA) | **0 violations, 0 targets under 44 px** at 360/390/768/1280 px | headless Brave + axe-core against live site, 2026-12-19 01:12 EST |
+| Production build | OK, initial JS **69.07 kB gzip** (`index-DGiYSzx3.js` 23.81 kB + React 45.26 kB; budget ≤ 250 kB) | `npm run build`, 2026-12-19 15:18 EST |
+| Lighthouse (live, mobile default) | 3-run median: Performance **75** (range 74–87), Accessibility **100**, Best Practices **100**, SEO **91**; FCP 922 ms, LCP 922 ms, TBT 1,186 ms (range 490–1,248.5 ms), CLS 0. History: 71 baseline → 88 → 89 → 75 (dates/conditions in README); scores vary by run | Lighthouse 13.9.1 against https://mhzaly-phish.pages.dev (`v1.6.1`), 2026-12-19 15:21–15:23 EST |
+| axe (live, WCAG 2.0/2.1 A/AA) | **0 violations** initial and **0 violations** result+evidence at 360/390/768/1280 px; incomplete `color-contrast` 1/2/1/13 nodes manually reviewed at 6.08–20.04:1 (all AA); graph-node hit areas **≥44×44 CSS px** | headless Chromium/Brave + axe-core against live site, 2026-12-19 15:20–15:22 EST |
 | Live status | https://mhzaly-phish.pages.dev HTTP **200**; `/api/ai-status` HTTP 200 `{"enabled":true}` | curl, 2026-12-19 01:12 EST |
 | Live smoke inputs | 6/6 benign SAFE 0; 6/6 scam inputs SUSPICIOUS or DANGEROUS | headless browser against live site, 2026-12-19 01:12 EST |
 | Rules | PK-001–PK-005, DOM-001–DOM-005, URL-001, DNS-001/002, COR-001 (+ zero-point DNS-000/DNS-ERR/SAFE-001/SAFE-002) | README rules table |
