@@ -19,6 +19,7 @@ export const BRANDS: Brand[] = [
   { name: 'meezan', officialDomains: ['meezanbank.com'] },
   { name: 'allied', officialDomains: ['alliedbank.com.pk'] },
   { name: 'alfalah', officialDomains: ['bankalfalah.com'] },
+  { name: 'faysalbank', officialDomains: ['faysalbank.com'] },
   { name: 'nadra', officialDomains: ['nadra.gov.pk'] },
   { name: 'fbr', officialDomains: ['fbr.gov.pk'] },
   { name: 'pta', officialDomains: ['pta.gov.pk'] },

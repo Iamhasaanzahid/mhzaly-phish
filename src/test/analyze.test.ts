@@ -161,3 +161,71 @@ describe('live-check degradation', () => {
     expect(result.rdap[3]?.status).toBe('skipped');
   });
 });
+
+describe('approved scam-gap coverage (OTP/PIN/CVV/password, groups, Faysal Bank)', () => {
+  it.each([
+    'apna OTP share karein',
+    'OTP code bhejein',
+    'OTP bata dein',
+    'pin batayein',
+    'CVV share karein',
+    'password send karein',
+    'اپنا او ٹی پی شیئر کریں',
+    'اپنا پن کوڈ بتائیں',
+  ])('treats an imperative sensitive request as PK-002: %s', async (text) => {
+    const result = await analyzeInput(text, mockOptions());
+    const pk002 = result.findings.find((finding) => finding.ruleId === 'PK-002');
+    expect(pk002).toBeTruthy();
+    expect(pk002?.points).toBe(25);
+    expect(result.verdict).toBe('SUSPICIOUS');
+  });
+
+  it.each([
+    'OTP kisi ko share na karein',
+    'kabhi apna PIN share na karein',
+    'never share your OTP with anyone',
+    'OTP kisi ko na batayein',
+    'Aap ka OTP 482913 hai, kisi ko na batayein.',
+    'Kisi ko apna password na dein',
+    'CVV share mat karein',
+    'OTP aur PIN kisi ko na batayein',
+  ])('keeps negated sensitive requests SAFE: %s', async (text) => {
+    const result = await analyzeInput(text, mockOptions());
+    expect(result.verdict).toBe('SAFE');
+    expect(result.score).toBe(0);
+    expect(result.findings.some((finding) => finding.ruleId === 'PK-002')).toBe(false);
+  });
+
+  it('flags a task-group earning invite with a link as at least SUSPICIOUS', async () => {
+    const result = await analyzeInput(
+      'WhatsApp group join karein aur tasks karke Rs 5000 kamayein: http://task-group.xyz/join',
+      mockOptions(),
+    );
+    expect(result.findings.some((finding) => finding.ruleId === 'PK-004')).toBe(true);
+    expect(['SUSPICIOUS', 'DANGEROUS']).toContain(result.verdict);
+  });
+
+  it('keeps an ordinary group chat SAFE', async () => {
+    const result = await analyzeInput('bhai kal group mein jao, kaam ki baat karni hai', mockOptions());
+    expect(result.verdict).toBe('SAFE');
+    expect(result.score).toBe(0);
+  });
+
+  it('keeps the official Faysal Bank domain SAFE and flags a lookalike', async () => {
+    const official = await analyzeInput('faysalbank.com', mockOptions());
+    expect(official.verdict).toBe('SAFE');
+    expect(official.score).toBe(0);
+    const lookalike = await analyzeInput('http://faysalbank-alert.xyz', mockOptions());
+    expect(['SUSPICIOUS', 'DANGEROUS']).toContain(lookalike.verdict);
+    expect(lookalike.findings.some((finding) => finding.ruleId === 'PK-001')).toBe(true);
+  });
+
+  it('flags the earlier faysal-alert message at least SUSPICIOUS', async () => {
+    const result = await analyzeInput(
+      'Faysal Bank alert: unusual transaction. Login here: http://faysalbank-alert.xyz',
+      mockOptions(),
+    );
+    expect(['SUSPICIOUS', 'DANGEROUS']).toContain(result.verdict);
+    expect(result.findings.some((finding) => finding.ruleId === 'PK-001')).toBe(true);
+  });
+});

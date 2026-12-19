@@ -451,7 +451,7 @@ export function detectLureLanguage(text: string): TextMatch[] {
 // PK-002: requests for OTP / PIN / CNIC / card number
 // ---------------------------------------------------------------------------
 
-export type SensitiveKind = 'otp' | 'pin' | 'cnic' | 'card';
+export type SensitiveKind = 'otp' | 'pin' | 'cnic' | 'card' | 'cvv' | 'password';
 
 export interface SensitiveRequest {
   kind: SensitiveKind;
@@ -487,6 +487,16 @@ const SENSITIVE_OBJECTS: ObjectPattern[] = [
     kind: 'card',
     regex:
       urduRegex(String.raw`(?<![a-z0-9])(?:card\s*(?:number|no\.?|ka\s+number)|(?:atm|debit|credit|bank)\s+card(?:\s*(?:number|no\.?))?|bank\s+card\s+number)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:بینک\s*کارڈ\s*نمبر|کارڈ\s*نمبر|بینک\s*کارڈ|ای\s*ٹی\s*ایم\s*کارڈ|ڈیبٹ\s*کارڈ|کریڈٹ\s*کارڈ)(?![\p{L}\p{N}])`),
+  },
+  {
+    kind: 'cvv',
+    regex:
+      urduRegex(String.raw`(?<![a-z0-9])(?:cvv|cvc|card\s+verification\s+value)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:سی\s*وی\s*وی|کارڈ\s*کی\s*تصدیقی\s*قیمت)(?![\p{L}\p{N}])`),
+  },
+  {
+    kind: 'password',
+    regex:
+      urduRegex(String.raw`(?<![a-z0-9])(?:password|passcode|pass\s*word)(?![a-z0-9])|(?<![\p{L}\p{N}])(?:پاس\s*ورڈ|پاس\s*کوڈ)(?![\p{L}\p{N}])`),
   },
 ];
 
@@ -690,6 +700,10 @@ export const GROUP_INVITE_KEYWORDS: readonly string[] = [
   'join telegram group', 'whatsapp task', 'telegram par task',
   'telegram se kamayen', 'whatsapp se kamayen', 'task se earning',
   'telegram earning', 'whatsapp earning', 'group join karke earn',
+  'whatsapp group join karein', 'whatsapp group join karen',
+  'whatsapp group join karain', 'tasks karke kamayen',
+  'tasks karke kamayein', 'task complete karke paisay',
+  'task complete karke paise', 'daily earning', 'ghar baithe kamayen',
 ];
 
 /** All documented PK-004 lists in one object for audit/tests. */

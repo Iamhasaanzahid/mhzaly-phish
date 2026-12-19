@@ -158,7 +158,9 @@ function pk002Draft(
   primaryLink: string | null,
   linkWord: TextMatch | null,
 ): DraftFinding | null {
-  const hasOtpPin = requests.some((request) => request.kind === 'otp' || request.kind === 'pin');
+  const hasOtpPin = requests.some((request) =>
+    ['otp', 'pin', 'cvv', 'password'].includes(request.kind),
+  );
   // Sensitive object names (CNIC / OTP / PIN) live in the documented Urdu term
   // array, but only real urgency phrases count as lure language here.
   const realLures = lures.filter((lure) => !SENSITIVE_OBJECT_TERMS.has(lure.term));

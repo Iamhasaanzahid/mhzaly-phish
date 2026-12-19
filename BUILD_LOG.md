@@ -327,3 +327,10 @@ Dated entry after every working step. Times are the system clock on the build ma
 - JSDoc in src/lib/report.ts updated to clarify provenance tag placement (content lines start with tags; headings carry tag after `#`/`##`; optional AI lines `[AI-GENERATED]`).
 - EvidenceGraph test timeout increased from 5000 ms to 15000 ms for stability (test-only change).
 - Post-item checks: `tsc --noEmit` clean; `vitest run` 221/221; `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
+
+## 2026-12-19 01:09 EST — Final approved pass, Item 4: approved scam gaps
+- OTP/PIN/CVV/password share requests now count as sensitive requests with existing PK-002 scoring (no new points). Added 8 positive and 8 negation/benign tests; exact required negation and bank-notification strings stay SAFE 0.
+- Added task/group earning keywords (`whatsapp group join karein`, `tasks karke kamayen`, `task complete karke paisay`, `daily earning`, `ghar baithe kamayen`, `telegram task` and spellings); PK-004 still needs a link/payment/sensitive request. Task-group scam reaches SUSPICIOUS 40; ordinary group chat stays SAFE 0.
+- Added `faysalbank` with verified official domain `faysalbank.com`; official domain SAFE 0, lookalike DANGEROUS 50, earlier faysal-alert message DANGEROUS 50.
+- `job-fee`, `k-electric-bill` and `sim-deactivate` intentionally unchanged (SUSPICIOUS 40/40/30).
+- Post-item checks: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` OK; fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL; benign sweep 42/42 SAFE 0.
