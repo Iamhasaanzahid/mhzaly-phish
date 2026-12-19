@@ -163,8 +163,10 @@ export function buildEvidenceGraph(result: AnalysisResult, lang: Language): Grap
     color: '#00F0FF',
   };
 
-  const ruleFindings = result.findings.filter((finding) => finding.origin === 'RULE MATCH');
-  const liveFindings = result.findings.filter((finding) => finding.origin === 'LIVE SIGNAL');
+  // Use the displayed provenance so simulated demo findings are never shown
+  // as live signals. Real runs keep their raw origin-based placement.
+  const liveFindings = result.findings.filter((finding) => finding.provenance === 'LIVE SIGNAL');
+  const ruleFindings = result.findings.filter((finding) => finding.provenance !== 'LIVE SIGNAL');
   const nodes: GraphNode[] = [inputNode];
 
   let cursorY = GRAPH_HEADER_HEIGHT;

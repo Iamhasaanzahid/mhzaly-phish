@@ -222,6 +222,8 @@ describe('Markdown report', () => {
 
     const graph = buildEvidenceGraph(result, 'roman');
     expect(graph.nodes.every((node) => node.provenance === 'SIMULATED')).toBe(true);
+    expect(graph.nodes.filter((node) => node.column === 2)).toHaveLength(0);
+    expect(graph.nodes.map((node) => node.ariaLabel).join(' ')).not.toContain('LIVE SIGNAL');
     expect(graph.nodes.map((node) => node.label).join(' ')).not.toContain('http');
   });
 

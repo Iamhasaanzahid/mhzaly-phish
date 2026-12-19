@@ -172,6 +172,8 @@ describe('checker UI', () => {
     expect(within(status).getByText('Simulated')).toHaveStyle({ color: 'rgb(167, 139, 250)' });
     fireEvent.click(screen.getByRole('button', { name: /Show evidence/i }));
     await waitFor(() => expect(screen.getByText('War room · evidence')).toBeInTheDocument());
+    expect(screen.getByText('0 live')).toBeInTheDocument();
+    expect(screen.queryByText('LIVE SIGNAL')).not.toBeInTheDocument();
     const simulated = screen.getAllByText('SIMULATED');
     expect(simulated.length).toBeGreaterThan(0);
     expect(simulated[0]).toHaveStyle({ color: 'rgb(167, 139, 250)' });

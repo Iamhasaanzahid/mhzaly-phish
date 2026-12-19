@@ -393,7 +393,9 @@ interface EvidencePanelProps {
 }
 
 export function EvidencePanel({ result, lang, ui, aiExplanation }: EvidencePanelProps) {
-  const liveCount = result.findings.filter((finding) => finding.origin === 'LIVE SIGNAL').length;
+  const liveCount = result.findings.filter(
+    (finding) => finding.provenance === 'LIVE SIGNAL',
+  ).length;
   const urdu = lang === 'urdu';
   const urduClass = urdu ? 'font-urdu' : '';
   return (
