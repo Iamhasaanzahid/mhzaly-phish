@@ -352,3 +352,6 @@ Dated entry after every working step. Times are the system clock on the build ma
 - Corrected stale live asset hash in `docs/SUBMISSION.md` (`index-BvrD7TSQ.js`, `react-cxkclgJA.js`, `style-Bhjyr5iK.css`) and README deployment line (`0830e0c7.mhzaly-phish.pages.dev`); added the fresh 2026-12-19 01:14 EST single Lighthouse 12.8.2 mobile run (Performance 89 / Accessibility 100 / Best Practices 96 / SEO 91) alongside the earlier documented 3-run medians.
 - Verified Faysal Bank domain `faysalbank.com`: TLS certificate CN=faysalbank.com with SAN `faysalbank.com`/`*.faysalbank.com`, mail MX `mail1/mail2.faysalbank.com`, RDAP registered 2002.
 - Re-checks: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` identical bundle `index-BvrD7TSQ.js` (23.81 kB gzip + React 45.26 = 69.07 kB gzip); fixture audit 31/31 PASS; PWA 8 PASS / 0 FAIL. No runtime behaviour change; live deployment unchanged.
+
+## 2026-12-19 01:32 EST — Submission form commit-count clarification
+- `docs/FORM_ANSWERS.md` now states 78 commits at the submission commit `7818ccd` and notes that later `main` commits are docs/JSDoc-only and do not change release `v1.6` (`9bcfcf3`). Docs-only; checks re-run: tsc clean, vitest 241/241, build unchanged (`index-BvrD7TSQ.js`), fixture 31/31, PWA 8/8.
