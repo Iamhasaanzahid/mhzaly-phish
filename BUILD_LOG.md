@@ -267,3 +267,25 @@ Dated entry after every working step. Times are the system clock on the build ma
   - `2026-12-19T05:03:36Z`: Performance 92, Accessibility 100, Best Practices 100, SEO 91; TBT 311 ms, LCP 945 ms, FCP 945 ms, CLS 0, SI 3,133 ms, TTI 1,588 ms.
 - **Result: IMPROVED — Performance 88 median (range 85–92) vs baseline 71 median (range 71–73); TBT 462 ms median (range 311–558 ms) vs baseline 1,609 ms median (range 1,371–1,710 ms), ~71% lower; Accessibility/Best Practices/SEO unchanged at 100/100/91; CLS 0.** LCP median 993 ms vs 971 ms baseline (same ~1 s range).
 - Updated `README.md` and `docs/SUBMISSION.md` with real new numbers and date; tests 220/22 pass, fixtures 31/31 PASS, PWA 8/8 PASS, initial JS 69.08 kB gzip.
+
+## 2026-12-19 00:06 EST — final release step 4: production regression matrix (live site)
+- Ran real app logic in headless Chromium/Brave (temporary `.tmp-perf/matrix.mjs` using Lighthouse's temporary puppeteer-core; not an app dependency) against live `https://mhzaly-phish.pages.dev/`: opened page, entered each input in `#suspicious-input`, clicked Check, read verdict + score from the rendered result card (`section[role="status"]`). **16/16 matched expectations; 0 mismatches; no rules changed.**
+- Actual live results:
+  - `google.com` → **SAFE / 0**
+  - `cloudflare.com` → **SAFE / 0**
+  - `wikipedia.org` → **SAFE / 0**
+  - `jazzcash.com.pk` → **SAFE / 0**
+  - `nadra.gov.pk` → **SAFE / 0**
+  - `jazzy.com` → **SAFE / 0**
+  - `mcbride.com` → **SAFE / 0**
+  - `Aaj chai pe milte hain` → **SAFE / 0**
+  - `jazzcash.xyz` → **DANGEROUS / 50**
+  - `jazzcash.net` → **SUSPICIOUS / 30**
+  - `jazzcash-pk.com` → **DANGEROUS / 50**
+  - `jazzcash.com.pk.evil-site.example` → **DANGEROUS / 50**
+  - `Aap ka SIM block ho jayega. Abhi CNIC verify karein: http://jazzcash-verify-now.example/login` → **DANGEROUS / 80**
+  - `mubarak hoa ap ki lottery nikal ai hai 5000000 rs ki abhi claim kr` → **SUSPICIOUS / 25**
+  - `Mubarak hol Aap koa 1 lakh mila hai abhi link par click karoa` → **DANGEROUS / 65**
+  - Urdu-script message from existing test corpus `آپ کا اکاؤنٹ بند ہو جائے گا، فوری شناختی کارڈ کی تصدیق کریں` → **SUSPICIOUS / 30**
+- API checks (curl): `GET https://mhzaly-phish.pages.dev/api/ai-status` → HTTP 200 `{"enabled":true}`. Cross-origin `POST /api/explain` with `Origin: https://evil.example` → **HTTP 403** `{"status":"error","code":"forbidden_origin","error":"Cross-origin requests are not allowed"}`; with `Sec-Fetch-Site: cross-site` → same HTTP 403 rejection.
+- Post-step checks: `npx tsc --noEmit` clean; `npx vitest run` **220 tests / 22 files pass**; `npm run build` OK (initial JS 69.08 kB gzip); fixture audit **31/31 PASS, 0 FAIL**; PWA check **8 PASS, 0 FAIL**; live HTTP 200.
