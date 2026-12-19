@@ -86,7 +86,7 @@ Word count: 70 / 120
 | PWA checks | **8 PASS / 0 FAIL** | `node scripts/check-pwa.mjs`, 2026-12-19 01:10 EST |
 | Benign sweep | **42 / 42 SAFE (score 0)** — 16 legitimate domains + 26 harmless messages | local check script, 2026-12-19 01:10 EST |
 | Type check | `npx tsc --noEmit` clean | 2026-12-19 01:10 EST |
-| Production build | OK, initial JS **69.07 kB gzip** (`index-BvrD7TSQ.js` 23.81 kB + React 45.26 kB; budget ≤ 250 kB) | `npm run build`, 2026-12-19 01:09 EST |
+| Production build | OK, initial JS **68.74 kB gzip** (`index-CZ5iZZ4o.js` 23.54 kB + React 45.20 kB; budget ≤ 250 kB) | `npm run build`, 2026-12-19 09:36 EST |
 | Lighthouse (live, mobile default) | Performance **89**, Accessibility **100**, Best Practices **96**, SEO **91**; FCP 1.4 s, LCP 1.5 s, TBT 400 ms, CLS 0 | Lighthouse 12.8.2 against https://mhzaly-phish.pages.dev, 2026-12-19 01:14 EST |
 | axe (live, WCAG 2.0/2.1 A/AA) | **0 violations, 0 targets under 44 px** at 360/390/768/1280 px | headless Brave + axe-core against live site, 2026-12-19 01:12 EST |
 | Live status | https://mhzaly-phish.pages.dev HTTP **200**; `/api/ai-status` HTTP 200 `{"enabled":true}` | curl, 2026-12-19 01:12 EST |

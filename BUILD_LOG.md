@@ -355,3 +355,11 @@ Dated entry after every working step. Times are the system clock on the build ma
 
 ## 2026-12-19 01:32 EST — Submission form commit count clarified
 - `docs/FORM_ANSWERS.md` now states 78 commits at the submission commit `7818ccd` and notes that later `main` commits are docs/JSDoc-only and do not change release `v1.6` (`9bcfcf3`). Docs-only; checks re-run: tsc clean, vitest 241/241, build unchanged (`index-BvrD7TSQ.js`), fixture 31/31, PWA 8/8.
+
+## 2026-12-19 09:37 EST — Sample copy fix shipped, demo videos refreshed, dashboard updated
+- Changed UI sample copy from `Turant verify karein` (Hindi word) to `Foran verify karein` in `src/lib/samples.ts` (both sample inputs); `detect.ts` lexicons still include `turant` so incoming scam messages keep detecting. Commit `70c3427` auto-pushed.
+- Checks after change: `tsc --noEmit` clean; `vitest run` 241/241 (22 files); `npm run build` OK (`index-CZ5iZZ4o.js` + React `react-cxkclgJA.js`); fixture audit 31/31 PASS; PWA 8/8 PASS.
+- Deployed with `npx wrangler pages deploy dist --project-name mhzaly-phish --branch main --commit-dirty=true` → deployment `cc121453.mhzaly-phish.pages.dev`; live bundle `index-CZ5iZZ4o.js` contains `Foran verify karein` and no `Turant verify karein`; live `/api/ai-status` `{"enabled":true}`; sw cache `mhzaly-shell-f91ae134a5f1`.
+- Re-recorded both videos against the updated live app (screen capture of the app only, "Foran verify karein" shown): 56.83s main demo and 25.07s Day 2 clip (0:25, from demo footage).
+- Re-uploaded both to YouTube as Unlisted with corrected titles: demo https://youtu.be/fBtPyozIANU ("MHZALY — Foran verify karein | Pakistani phishing checker demo") and Day 2 https://youtu.be/LVMu0optMAk ("Day 2 — MHZALY: Foran verify karein | Banao Express build clip").
+- Banao Express dashboard updated: Demo video field = new demo link, Day 2 field = new Day 2 link, "Save clips" → "1 of 3 posted"; refreshed `docs/screenshot-1600x1000.png` (1600x1000, live check of the new Foran sample → DANGEROUS 80/100) and re-uploaded it. Verified after reload: both links persisted, screenshot persisted, status "Submitted" (Sat 19 Dec, 7:33 PM), 1 of 3 posted, no unsaved changes.
